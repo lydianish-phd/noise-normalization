@@ -1,0 +1,25 @@
+#!/bin/bash
+
+#SBATCH --job-name=evaluate      # Job name
+#SBATCH --ntasks=1                    # A single task (process)
+#SBATCH --cpus-per-task=32            # Using 32 CPUs
+#SBATCH --time=24:00:00               # Time limit hrs:min:sec
+#SBATCH --output=/scratch/lnishimw/logs/noise-normalization/alignments/evaluate/alignments-evaluate_%j.log # Standard output and error log
+
+echo "### Running $SLURM_JOB_NAME ###"
+
+source $HOME/.bashrc
+source $HOME/.bash_profile
+source activate pt_env
+
+DATA_PATH=$DATASETS/lexnorm2015
+REFERENCE_FILE=$DATA_PATH/test/test.uncased.aligned.indices.src-ref
+OUTPUT_DIR=$EXPERIMENTS/noise-normalization/alignments/experiment_008b
+
+for PREDICTION_FILE in $OUTPUT_DIR/*.src-ref
+do
+    if [ -f "$PREDICTION_FILE" ]
+    then
+        python $SCRIPTS/noise-normalization/src/alignments/scorer.py -r $REFERENCE_FILE -p $PREDICTION_FILE -o $OUTPUT_DIR
+    fi
+done
