@@ -23,7 +23,7 @@ source activate pt_env
 
 echo "### Finetuning BERT for token classification ###"
 
-EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/detector/experiment_010b_bis
+EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/detector/experiment_020b
 CONFIG_FILE_PATH=$EXPERIMENT_PATH/train-config.json
 #TENSORBOARD_DIR=$EXPERIMENT_PATH/models/runs
 
