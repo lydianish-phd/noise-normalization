@@ -35,7 +35,7 @@ for DIR_PATH in $PREDICTIONS_DIR/*
 do
     if [ -d "$DIR_PATH" ]
     then
-        python $SCRIPTS/noise-normalization/src/corrector/postprocess.py -o $DIR_PATH
+        python $HOME/noise-normalization/src/corrector/postprocess.py -o $DIR_PATH
     fi
 done
 
@@ -45,10 +45,10 @@ for DIR_PATH in $PREDICTIONS_DIR/*
 do
     if [ -d "$DIR_PATH" ]
     then
-        python $SCRIPTS/noise-normalization/src/corrector/scorer.py -s $SOURCE_FILE -r $REFERENCE_FILE -o $DIR_PATH
+        python $HOME/noise-normalization/src/corrector/scorer.py -s $SOURCE_FILE -r $REFERENCE_FILE -o $DIR_PATH
     fi
 done
 
-#echo "### Score plots ###" 
+echo "### Score plots ###" 
 
-#python $SCRIPTS/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS
+python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS
