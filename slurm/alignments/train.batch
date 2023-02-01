@@ -29,10 +29,10 @@ INPUT_GOLD_FILE=$DATASETS/lexnorm2015/train/train.uncased.aligned.indices.src-re
 MODEL_NAME=bert-base-multilingual-uncased
 OUTPUT_DIR=$MODELS/checkpoints/awesome-align-finetuned-supervised
 
-bash $SCRIPTS/noise-normalization/src/alignments/train-awesome.sh -i $INPUT_FILE -o $OUTPUT_DIR -m $MODEL_NAME -g $INPUT_GOLD_FILE
+bash $HOME/noise-normalization/src/alignments/train-awesome.sh -i $INPUT_FILE -o $OUTPUT_DIR -m $MODEL_NAME -g $INPUT_GOLD_FILE
 
 echo "### Training systran model ###"
 
 OUTPUT_DIR=$MODELS/checkpoints/systran
 
-python $SCRIPTS/noise-normalization/src/alignments/train-systran.py -i $INPUT_FILE -o $OUTPUT_DIR
+python $HOME/noise-normalization/src/alignments/train-systran.py -i $INPUT_FILE -o $OUTPUT_DIR

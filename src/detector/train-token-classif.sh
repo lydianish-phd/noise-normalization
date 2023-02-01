@@ -7,4 +7,4 @@ do
     esac
 done
 
-python $SCRIPTS/noise-normalization/src/detector/finetune-token-classif.py $CONFIG_FILE_PATH
+python $HOME/noise-normalization/src/detector/finetune-token-classif.py $CONFIG_FILE_PATH

@@ -26,4 +26,4 @@ echo "### Predicting noise labels ###"
 EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/detector/experiment_010b_bis
 CONFIG_FILE=$EXPERIMENT_PATH/predict-config.yaml
 
-python $SCRIPTS/noise-normalization/src/detector/predict.py -c $CONFIG_FILE
+python $HOME/noise-normalization/src/detector/predict.py -c $CONFIG_FILE

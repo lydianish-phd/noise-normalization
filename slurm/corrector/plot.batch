@@ -15,4 +15,4 @@ source activate pt_env
 OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_007a
 DATA_PARAMS="uncased raw"
 
-python $SCRIPTS/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS
+python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS

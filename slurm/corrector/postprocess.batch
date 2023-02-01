@@ -18,6 +18,6 @@ for DIR_PATH in $OUTPUT_DIR/*
 do
     if [ -d "$DIR_PATH" ]
     then
-        python $SCRIPTS/noise-normalization/src/corrector/postprocess.py -o $DIR_PATH
+        python $HOME/noise-normalization/src/corrector/postprocess.py -o $DIR_PATH
     fi
 done

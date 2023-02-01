@@ -24,6 +24,6 @@ source activate pt_env
 OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_007c
 CONFIG_FILE=$OUTPUT_DIR/config.yaml
 
-python $SCRIPTS/noise-normalization/src/corrector/generate.py \
+python $HOME/noise-normalization/src/corrector/generate.py \
     --config-file $CONFIG_FILE \
     --output-dir $OUTPUT_DIR 

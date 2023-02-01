@@ -31,7 +31,7 @@ echo "### Generating alignments using awesome-align ###"
 AWESOME_MODEL_PATH=$MODEL_PATH/awesome-align-finetuned-supervised
 OUTPUT_FILE=$OUTPUT_DIR/test.uncased.raw.indices.awesome.finetuned.supervised.src-ref
 
-bash $SCRIPTS/noise-normalization/src/alignments/generate-awesome.sh -i $INPUT_FILE -o $OUTPUT_FILE -m $AWESOME_MODEL_PATH
+bash $HOME/noise-normalization/src/alignments/generate-awesome.sh -i $INPUT_FILE -o $OUTPUT_FILE -m $AWESOME_MODEL_PATH
 
 echo "### Generating alignments using systran ###"
 
@@ -39,6 +39,6 @@ SYSTRAN_MODEL_PATH=$MODEL_PATH/systran
 FW_PROBS_FILE=$SYSTRAN_MODEL_PATH/train.uncased.raw.fw-probs.systran.src-ref
 BW_PROBS_FILE=$SYSTRAN_MODEL_PATH/train.uncased.raw.bw-probs.systran.src-ref
 
-python $SCRIPTS/noise-normalization/src/alignments/generate-systran.py -i $INPUT_FILE -f $FW_PROBS_FILE -b $BW_PROBS_FILE -o $OUTPUT_DIR
+python $HOME/noise-normalization/src/alignments/generate-systran.py -i $INPUT_FILE -f $FW_PROBS_FILE -b $BW_PROBS_FILE -o $OUTPUT_DIR
 
 echo "Files saved in $OUTPUT_DIR"

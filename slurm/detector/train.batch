@@ -27,8 +27,8 @@ EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/detector/experiment_010b_bis
 CONFIG_FILE_PATH=$EXPERIMENT_PATH/train-config.json
 #TENSORBOARD_DIR=$EXPERIMENT_PATH/models/runs
 
-#CONFIG_FILE_PATH=$SCRIPTS/noise-normalization/src/detector/train-config.json
+#CONFIG_FILE_PATH=$HOME/noise-normalization/src/detector/train-config.json
 
-bash $SCRIPTS/noise-normalization/src/detector/train-token-classif.sh -c $CONFIG_FILE_PATH
+bash $HOME/noise-normalization/src/detector/train-token-classif.sh -c $CONFIG_FILE_PATH
 
 #tensorboard --logdir=$TENSORBOARD_DIR

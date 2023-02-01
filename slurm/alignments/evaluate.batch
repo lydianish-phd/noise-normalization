@@ -20,6 +20,6 @@ for PREDICTION_FILE in $OUTPUT_DIR/*.src-ref
 do
     if [ -f "$PREDICTION_FILE" ]
     then
-        python $SCRIPTS/noise-normalization/src/alignments/scorer.py -r $REFERENCE_FILE -p $PREDICTION_FILE -o $OUTPUT_DIR
+        python $HOME/noise-normalization/src/alignments/scorer.py -r $REFERENCE_FILE -p $PREDICTION_FILE -o $OUTPUT_DIR
     fi
 done

@@ -22,5 +22,5 @@ source $HOME/.bash_profile
 source activate pt_env
 
 
-python $SCRIPTS/noise-normalization/src/corrector/draft_gpu.py
+python $HOME/noise-normalization/src/corrector/draft_gpu.py
 

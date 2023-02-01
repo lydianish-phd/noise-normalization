@@ -39,4 +39,4 @@ echo "### Normalizing detected noisy words ###"
 EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/corrector/experiment_019
 CONFIG_FILE=$EXPERIMENT_PATH/predict-config.yaml
 
-python $SCRIPTS/noise-normalization/src/corrector/predict.py -c $CONFIG_FILE # -m "${model[$SLURM_ARRAY_TASK_ID]}"
+python $HOME/noise-normalization/src/corrector/predict.py -c $CONFIG_FILE # -m "${model[$SLURM_ARRAY_TASK_ID]}"

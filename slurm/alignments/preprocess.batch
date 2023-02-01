@@ -19,7 +19,7 @@ ALIGNED=false
 
 if [ "$ALIGNED" = false ]
 then
-    python $SCRIPTS/noise-normalization/src/alignments/format.py -s $SOURCE_FILE -p $PREDICTION_FILE -o $OUTPUT_DIR --aligned
+    python $HOME/noise-normalization/src/alignments/format.py -s $SOURCE_FILE -p $PREDICTION_FILE -o $OUTPUT_DIR --aligned
 else
-    python $SCRIPTS/noise-normalization/src/alignments/format.py -s $SOURCE_FILE -p $PREDICTION_FILE -o $OUTPUT_DIR
+    python $HOME/noise-normalization/src/alignments/format.py -s $SOURCE_FILE -p $PREDICTION_FILE -o $OUTPUT_DIR
 fi
