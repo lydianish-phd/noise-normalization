@@ -1,0 +1,9 @@
+# Comments
+
+input-file : /scratch/lnishimw/datasets/lexnorm2015/test/test.uncased.raw.src
+input-dir: /scratch/lnishimw/experiments/noise-normalization/detector/experiment_011/predictions
+output-dir : /scratch/lnishimw/experiments/noise-normalization/corrector/draft_experiment
+model-names: [ BERT ] #[ BERT, BERTWEET, ROBERTA, TWITTER_ROBERTA, BART, SPANBERT, ELECTRA ]
+topk : 1
+alphas : [ 0.0 ] #[ 0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0 ]
+verbose: False

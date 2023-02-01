@@ -1,0 +1,17 @@
+{
+    "model_name_or_path": "bert-base-uncased",
+    "output_dir": "/scratch/lnishimw/experiments/noise-normalization/detector/draft_experiment/multi_first/models",
+    "cache_dir": "/tmp",
+    "do_train": true,
+    "train_file": "/scratch/lnishimw/datasets/lexnorm2015/train/train.uncased.aligned.multi-labels.src.json",
+    "save_steps": 100,
+    "do_eval": true,
+    "validation_file": null,
+    "do_train_eval_split": true,
+    "evaluation_strategy": "steps",
+    "eval_steps": 100,
+    "test_file": null,
+    "label_all_tokens": false,
+    "do_noise_detection": true,
+    "multi_noise_labels": true
+}

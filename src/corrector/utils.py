@@ -1,0 +1,788 @@
+import torch, os, random
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
+import seaborn as sns
+from transformers import AutoModelForTokenClassification, AutoModelForMaskedLM, AutoTokenizer
+from datasets import load_dataset
+import evaluate
+from enum import Enum
+from jellyfish import damerau_levenshtein_distance, levenshtein_distance
+from colorama import Fore, Style
+from nltk.tokenize import TweetTokenizer
+import nltk; nltk.download('punkt')
+from nltk.translate import Alignment, alignment_error_rate
+
+#-----------------------------------------#
+#--------------- CONSTANTS ---------------#
+#-----------------------------------------#
+
+TWEET_TOKENIZER = TweetTokenizer()
+
+# 12 colors and markers
+COLORS = list(mcolors.TABLEAU_COLORS.values())
+MARKERS = list('o^PDsp*X>h')
+
+def _colors(i):
+    if i >= len(COLORS):
+        random.Random(i//len(COLORS)+1).shuffle(COLORS) 
+        return(COLORS[i%len(COLORS)])
+    return COLORS[i]
+
+def _markers(i):
+    return MARKERS[i%len(MARKERS)]
+
+FIG_SIZE_HORIZ = (12, 6)
+FIG_SIZE_VERTIC = (10, 12)
+
+# Labels : binary token classification
+
+class BinaryNoiseLabels(Enum):
+    NOT_NOISY = 0
+    B_NOISY = 1
+    I_NOISY = 2 # only used at token level
+
+BINARY_NOISE_LABELS = [ 'O' if model.name == BinaryNoiseLabels.NOT_NOISY.name else model.name.replace('_','-') for model in list(BinaryNoiseLabels) ]
+
+# Labels : multi-class token classification
+
+class MultiNoiseLabels(Enum):
+     NOT_NOISY = 0
+     B_NOISY = 1
+     I_NOISY = 2
+
+MULTI_NOISE_LABELS = [ 'O' if model.name == MultiNoiseLabels.NOT_NOISY.name else model.name.replace('_','-') for model in list(MultiNoiseLabels) ]
+
+class DetectorModels(Enum):
+    BERT = "bert-base-uncased"
+
+DETECTOR_MODEL_NAMES = [ model.name for model in list(DetectorModels) ]
+
+class CorrectorModels(Enum):
+    BERT = "bert-base-uncased"
+    BERTWEET = "vinai/bertweet-base"
+    ROBERTA = "roberta-base"
+    TWITTER_ROBERTA = "cardiffnlp/twitter-roberta-base"
+    BART = "facebook/bart-base"
+    SPANBERT = "SpanBERT/spanbert-base-cased"
+    ELECTRA = "google/electra-base-generator"
+    DEBERTA = "microsoft/deberta-v3-base"
+    BERT_WWM = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_017/models"
+    SPANBERT_WWM = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_017b/models"
+    ELECTRA_WWM = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_017c/models"
+    BARTENSHTEIN = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_016c/models"
+
+CORRECTOR_MODEL_NAMES = [ model.name for model in list(CorrectorModels) ]
+
+DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
+
+NEW_WORD_MARKER = ". "
+NOISY_LABEL = 1
+INVALID_WORD_ID = - (512 + 1)
+
+#-----------------------------------------#
+#---------------- CLASSES ----------------#
+#-----------------------------------------#
+
+class Model(object):
+    def __init__(self, verbose=False):
+        self.verbose = verbose
+    
+    def __str__(self):
+        return str({ k:v for k,v in self.__dict__.items() if not k in ['model', 'tokenizer']})
+    
+    #---------- Properties ----------#
+    @property
+    def verbose(self):
+        return self._verbose
+    
+    @verbose.setter
+    def verbose(self, v):
+        self._verbose = v
+
+    #---------- Helper functions ----------#
+    def _sentence_tokens(self, source):
+        source_split = source.split()
+        if len(source_split) > 1:
+            source_split = source_split[:1] + list(map(lambda x: NEW_WORD_MARKER + x, source_split[1:]))
+        input_ids = self.tokenizer(source_split)["input_ids"]
+        n_words = len(input_ids)
+        word_ids = []
+        sentence_tokens = [ input_ids[0][0] ] # bos token
+        word_ids.append(INVALID_WORD_ID)
+        # tokens of the first word:
+        for token in input_ids[0][1:-1]: # remove bos and eos tokens
+            sentence_tokens.append(token)
+            word_ids.append(0)
+        # tokens of subsequent words:
+        for i in range(1, n_words): 
+            for token in input_ids[i][2:-1]: # remove bos and eos tokens, as well as the added '.' at the beginning
+                sentence_tokens.append(token)
+                word_ids.append(i)
+        sentence_tokens += [ input_ids[-1][-1] ] # eos token
+        word_ids.append(INVALID_WORD_ID)
+        return {
+            "input_ids": torch.LongTensor([sentence_tokens]).squeeze(), 
+            "word_ids": torch.LongTensor(word_ids)
+        }
+
+#--------------- Detector class ---------------#
+class Detector(Model):
+    def __init__(self, model_path, verbose=False):
+        super().__init__(verbose=verbose)
+        self.model_path = model_path
+        self.tokenizer = AutoTokenizer.from_pretrained(model_path)
+        self.model = AutoModelForTokenClassification.from_pretrained(model_path)
+
+    def __str__(self):
+        return "Detector object :" + "\n" + super().__str__()
+
+    #---------- Main functions ----------#
+    def detect_noise(self, rows):
+        return self._detect_noise(rows["input_sentence"])
+    
+    #---------- Helper functions ----------#
+    def _detect_noise(self, input_sentence):
+        inputs = self._sentence_tokens(input_sentence)
+        outputs = self.model(inputs["input_ids"])
+        predictions = torch.argmax(outputs.logits, dim=2).squeeze()
+        return self._noise_labels_and_indices(predictions, inputs["word_ids"])
+    
+    def _noise_labels_and_indices(self, predictions, word_ids):
+        prediction_noise_indices = torch.where(torch.logical_and(word_ids >= 0, predictions != 0))
+        noise_word_ids = word_ids[prediction_noise_indices].unique()
+        noise_labels = torch.zeros(word_ids[1:-1].unique().size(), dtype=torch.int)
+        noise_labels[noise_word_ids.tolist()] = NOISY_LABEL # TO DO FOR MULTI-CLASS  
+        return {
+            "noise_labels": noise_labels,
+            "noise_indices": noise_word_ids
+        }
+
+#--------------- Corrector class ---------------#
+class Corrector(Model):
+    def __init__(self, model_name, topk=5, alpha=0.0, verbose=False):
+        super().__init__(verbose=verbose)
+        self.model_name = model_name
+        if (model_name == CorrectorModels.BERTWEET.value):
+            self.tokenizer = AutoTokenizer.from_pretrained(model_name, normalization=False)
+        else:
+            self.tokenizer = AutoTokenizer.from_pretrained(model_name)
+        self.model = AutoModelForMaskedLM.from_pretrained(model_name)
+        self._topk = topk
+        self._alpha = alpha
+    
+    def __str__(self):
+        return "Corrector object :" + "\n" + super().__str__()
+
+    #---------- Properties ----------#
+    @property
+    def topk(self):
+        return self._topk
+    
+    @topk.setter
+    def topk(self, k):
+        self._topk = k
+
+    @property
+    def alpha(self):
+        return self._alpha
+    
+    @alpha.setter
+    def alpha(self, a):
+        self._alpha = a
+    
+    #---------- Main functions ----------#
+    def mask_and_tokenize(self, rows):
+        return self._mask_and_tokenize(rows["input_sentence"], torch.LongTensor(rows["noise_indices"]))
+
+    def normalize_noise(self, rows):
+        return self._unmask_tokens(rows["noise_words"], torch.LongTensor(rows["input_ids"]), rows["input_noise_indices"])
+
+    def output_sentences(self, rows):
+        return self._decode_sentences(rows["input_sentence"], rows["noise_indices"], torch.LongTensor(rows["predictions"]), torch.Tensor(rows["scores"]))
+            
+    def top_output_sentence(self, rows):
+        return self._top_output_sentence(rows["input_sentence"], rows["output_sentences"])
+    
+    #---------- Helper functions ----------#
+    def _mask_and_tokenize(self, input_sentence, noise_indices):
+        if noise_indices.nelement() != 0:
+            words = input_sentence.split()
+            noise_words = [ words[i] for i in noise_indices ]
+            batch_input_sentence = [ ' '.join(words[:i] + [self.tokenizer.mask_token] + words[i+1:]) for i in noise_indices ]
+            batch_input_ids = []
+            batch_word_ids = []
+            for sentence in batch_input_sentence:
+                inputs = self._sentence_tokens(sentence)
+                batch_input_ids.append(inputs["input_ids"])
+                batch_word_ids.append(inputs["word_ids"])
+            input_ids = torch.nn.utils.rnn.pad_sequence(batch_input_ids, batch_first=True)
+            word_ids = torch.nn.utils.rnn.pad_sequence(batch_word_ids, batch_first=True, padding_value=INVALID_WORD_ID)
+            input_noise_indices = torch.where(input_ids == self.tokenizer.mask_token_id)
+            input_noise_labels = torch.zeros(input_ids.size(), dtype=torch.int)
+            input_noise_labels[input_noise_indices] = NOISY_LABEL
+            return {
+                "noise_words": noise_words,
+                "input_ids": input_ids,
+                "word_ids": word_ids,
+                "input_noise_labels": input_noise_labels, # not currently used, but could be in the future (?)
+                "input_noise_indices": input_noise_indices
+            }
+        else:
+            return {
+                "noise_words": [],
+                "input_ids": [],
+                "word_ids": [],
+                "input_noise_labels": [],
+                "input_noise_indices": []
+            }
+
+    def _unmask_tokens(self, noise_words, input_ids, input_noise_indices):
+        if torch.LongTensor(input_noise_indices).nelement() != 0:
+            token_predictions = self._model_probas(input_ids)
+            mask_token_predictions = token_predictions[input_noise_indices]
+            edit_distance_scores = self._edit_distance_scores(noise_words)
+            prediction_scores = torch.log((1-self.alpha) * mask_token_predictions + self.alpha * edit_distance_scores)
+            top_k_predictions = torch.topk(prediction_scores, self.topk, dim=-1)
+            return { 
+                "predictions" : top_k_predictions.indices,
+                "scores": top_k_predictions.values
+            }
+        else:
+            return { 
+                "predictions" : [],
+                "scores": []
+            }
+
+    def _model_probas(self, batch):
+        outputs = self.model(batch)
+        return torch.nn.functional.softmax(outputs.logits, dim=-1)
+    
+    def _edit_distance_scores(self, target_words):
+        vocab = [ k for k, _ in sorted(self.tokenizer.get_vocab().items(), key=lambda item: item[1]) ]
+        return torch.from_numpy(np.array( [ [ normalized_edit_distance(target, word) for word in vocab ] for target in target_words ]))
+    
+    def _decode_sentences(self, input_sentence, noise_indices, predictions, scores):
+        if torch.LongTensor(noise_indices).nelement() != 0:
+            output_ids, output_noise_indices = self._masked_input_sentence(input_sentence, noise_indices)
+            output_ids[output_noise_indices] = predictions.flatten()
+            sentences = self.tokenizer.batch_decode(output_ids, skip_special_tokens=True)
+            output_scores = torch.sum(scores, dim=0)
+            return {
+                "output_sentences":  sentences,
+                "output_scores": output_scores
+            }
+        else:
+            return {
+                "output_sentences": [],
+                "output_scores": []
+            }
+
+    def _masked_input_sentence(self, input_sentence, noise_indices):
+        words = input_sentence.split()
+        for i in noise_indices:
+            words[i] = self.tokenizer.mask_token
+        masked_input_sentence = ' '.join(words)
+        collapsed_input_ids = self.tokenizer(masked_input_sentence, return_tensors="pt")["input_ids"]
+        output_ids = collapsed_input_ids.tile((self.topk, 1))
+        output_noise_indices = torch.where(output_ids == self.tokenizer.mask_token_id)
+        return output_ids, output_noise_indices
+    
+    def _top_output_sentence(self, input_sentence, output_sentences):
+        if output_sentences:
+            top_output_sentence = output_sentences[0] # TO DO
+        else:
+            top_output_sentence = input_sentence
+        return {
+            "top_output_sentence": top_output_sentence
+        }
+    
+    ## the following functions need to be reviewed:
+    def rank(self, outputs, ranking_fn=torch.sum):
+        ranked_outputs = []
+        for top_k_predictions in outputs:
+            rankings = np.array([ self._rank_predictions(sentence, ranking_fn) for sentence in top_k_predictions["output_sentences"] ])
+            ranking_indices = (np.expand_dims(np.arange(len(rankings)),1), rankings)
+            ranked_sentences = {
+                "predictions": top_k_predictions["predictions"][ranking_indices],
+                "scores": top_k_predictions["scores"][ranking_indices],
+                "output_sentences": top_k_predictions["output_sentences"][ranking_indices]
+            }
+            ranked_outputs.append(ranked_sentences)
+        return ranked_outputs
+    
+    def _rank_predictions(self, mask_filled_predicitons, ranking_fn):
+        '''
+        scores the masked sources filled with the predictions of another model and ranks them
+        '''
+        inputs = self.tokenizer(mask_filled_predicitons.tolist(), return_tensors="pt", padding=True).to(DEVICE)
+        token_predictions = self._model_probas(inputs)
+        token_scores = self._input_probas(token_predictions, inputs["input_ids"])
+        scores = ranking_fn(-torch.log(token_scores), dim=1)
+        ranking = torch.argsort(scores.squeeze(), descending=True)
+        return ranking.numpy()
+    
+    def _input_probas(self, token_predictions, input_ids):
+        probas = token_predictions[torch.arange(token_predictions.shape[0]).unsqueeze(1),torch.arange(token_predictions.shape[1]).repeat(token_predictions.shape[0],1),input_ids]
+        return probas[:,1:-1]
+
+    def _unique_topk(self, predictions):
+        '''
+        in the event that the targets are actually top k predictions from a previous iteration, 
+        we flatten them and select the new top k predictions from all those options.
+        TO DO: find a more efficient implementation of this!
+        '''
+        flat_prediction_values = predictions.values.flatten(1)
+        flat_prediction_indices = predictions.indices.flatten(1)
+        flat_indices_i = torch.arange(self._n_words).unsqueeze(1)
+        flat_indices_j = torch.tensor([], dtype=torch.int64)
+        top_k_tokens = torch.tensor([], dtype=torch.int64)
+        top_k_scores = torch.tensor([])
+        remaining_k = self.topk
+        while remaining_k > 0:
+            all_top_k_predictions = torch.topk(flat_prediction_values, k=1, dim=-1)
+            flat_indices_j = torch.cat((flat_indices_j, all_top_k_predictions.indices), dim=1)
+            top_k_tokens = torch.cat((top_k_tokens, flat_prediction_indices[(flat_indices_i, flat_indices_j[:,-1].unsqueeze(1))]), dim=1)
+            top_k_scores = torch.cat((top_k_scores, all_top_k_predictions.values), dim=1)
+            remaining_k -= 1
+            #Setting the top value(s) to 0 so it can be skipped at the next iteration
+            for (i,j) in zip(flat_indices_i, flat_indices_j[:,-1].unsqueeze(1)):
+                flat_prediction_values[torch.where(flat_prediction_indices == flat_prediction_indices[(i,j)])] = 0 
+        return top_k_tokens, top_k_scores
+
+#-----------------------------------------#
+#--------------- FUNCTIONS ---------------#
+#-----------------------------------------#
+
+#--------------- Detector functions ---------------#
+
+def _binary_noise_labels_by_row(src, ref):
+    '''
+    example src: [ 'Jst', 'read', 'a', 'tweet', 'lol', 'and', 'l', 'o', 'v', 'e', 'it' ]
+    example ref: [ 'just', 'read', 'a', 'tweet', 'laughing out loud', 'and', 'love', '', '', '', 'it' ]
+    '''
+    labels = []
+    for i in range(len(src)):
+        if src[i] == ref[i]:
+            labels.append(BinaryNoiseLabels.NOT_NOISY.value)
+        else:
+            labels.append(BinaryNoiseLabels.B_NOISY.value)
+    return pd.Series({
+        "binary_noise_labels": labels
+    })
+
+def _multi_noise_labels_by_row(src, ref):
+    '''
+    example src: [ 'Jst', 'read', 'a', 'tweet', 'lol', 'and', 'l', 'o', 'v', 'e', 'it' ]
+    example ref: [ 'just', 'read', 'a', 'tweet', 'laughing out loud', 'and', 'love', '', '', '', 'it' ]
+    '''
+    labels = []
+    for i in range(len(src)):
+        if src[i] == ref[i]:
+            labels.append(MultiNoiseLabels.NOT_NOISY.value)
+        else:
+            pred_i_split_length = len(ref[i].split())
+            if pred_i_split_length == 0:
+                # inside n to 1
+                labels.append(MultiNoiseLabels.I_NOISY.value)
+            elif pred_i_split_length == 1:
+                # if the next ref is empty
+                if (i+1) < len(ref) and len(ref[i+1].split()) == 0:
+                    # beginning n to 1
+                    labels.append(MultiNoiseLabels.B_NOISY.value)
+                else:
+                    # 1 to 1
+                    labels.append(MultiNoiseLabels.B_NOISY.value)
+            else:
+                # 1 to n
+                labels.append(MultiNoiseLabels.B_NOISY.value)
+    return pd.Series({
+        "multi_noise_labels": labels
+    })
+
+def noise_labels(source_file, reference_file):
+    sources = pd.read_json(source_file).set_index("index").rename(columns={"data": "sources"})
+    references = pd.read_json(reference_file).set_index("index").rename(columns={"data": "references"})
+    data = pd.concat([sources, references], axis=1)
+
+    data[["binary_noise_labels", "multi_noise_labels"]] = pd.DataFrame(columns=["binary_noise_labels", "multi_noise_labels"])
+    data["binary_noise_labels"] = data[["sources", "references"]].apply(lambda x: _binary_noise_labels_by_row(*x), axis=1)
+    data["multi_noise_labels"] = data[["sources", "references"]].apply(lambda x: _multi_noise_labels_by_row(*x), axis=1)
+    data.reset_index(inplace=True)
+    binary_labeled_data = data[["sources", "binary_noise_labels"]].rename(columns={"sources": "text", "binary_noise_labels": "labels"})
+    multi_labeled_data = data[["sources", "multi_noise_labels"]].rename(columns={"sources": "text", "multi_noise_labels": "labels"})
+    return binary_labeled_data, multi_labeled_data
+
+def _print_labels(inputs, predictions):
+    for i in range(predictions.shape[0]):
+        word_ids = inputs.word_ids(i)
+        word_ids_string = "word ids:"
+        tokens = inputs.tokens(i)
+        tokens_string = "tokens:"
+        predictions_string = "predictions:"
+        for j in range(predictions.shape[1]):
+            if predictions[i,j] > 0:
+                word_ids_string += f" {Fore.RED}" + str(word_ids[j]) + f"{Style.RESET_ALL}"
+                tokens_string += f" {Fore.RED}" + str(tokens[j]) + f"{Style.RESET_ALL}"
+                predictions_string += f" {Fore.RED}" + str(predictions[i,j].item()) + f"{Style.RESET_ALL}"
+            else:
+                word_ids_string += f" {Fore.GREEN}" + str(word_ids[j]) + f"{Style.RESET_ALL}"
+                tokens_string += f" {Fore.GREEN}" + str(tokens[j]) + f"{Style.RESET_ALL}" 
+                predictions_string += f" {Fore.GREEN}" + str(predictions[i,j].item()) + f"{Style.RESET_ALL}" 
+        print("Batch index", i, word_ids_string)
+        print("Batch index", i, tokens_string)
+        print("Batch index", i, predictions_string)
+
+def detect_noise(sources, model, tokenizer, verbose=False):
+    inputs = tokenizer(sources, return_tensors="pt", padding=True)
+    outputs = model(**inputs)
+    predictions = torch.argmax(outputs.logits, dim=2)
+    if verbose:
+        _print_labels(inputs, predictions)
+    return predictions
+
+#--------------- Corrector functions ---------------#
+
+def normalized_edit_distance(str1, str2):
+    return 1 - damerau_levenshtein_distance(str1, str2)/max(len(str1), len(str2))
+
+def init_model_list(model_name_list, topk=5, verbose=False):
+    return [ { "name": name, "corrector": Corrector(CorrectorModels[name].value, topk, verbose) } for name in model_name_list]
+
+def unmask_batch(models, sources):
+    return { model["name"]: model["corrector"].unmask(sources) for model in models } 
+
+def n_step_unmask_batch(models, sources):
+    predictions = []
+    model_names = []
+    for j in range(len(models)):
+        if predictions:
+            predictions = [ pred["predictions"] for pred in predictions ]
+        predictions = models[j]["corrector"].unmask(sources, predictions)
+        model_names.append(models[j]["name"])
+    return { "___".join(model_names): predictions }
+
+def rank_unmask_batch(models, sources):
+    predictions = models[0]["corrector"].unmask(sources)
+    ranked_predictions = models[1]["corrector"].rank(predictions) 
+    model_names = "___".join([ model["name"] for model in models ])
+    return { model_names: ranked_predictions }
+
+
+#--------------- Output plotting functions ---------------#
+
+def _plot_all(sources, hypotheses, alpha, output_dir):
+    plt.rcParams["figure.figsize"] = FIG_SIZE_HORIZ
+    models = list(hypotheses)
+    for i in range(len(sources)):
+        plt.clf()
+        x_axis = TWEET_TOKENIZER.tokenize(sources[i])
+        for j in range(len(models)):
+            y_axis = hypotheses[models[j]][i]["scores"][:,0]
+            y_axis_labels = hypotheses[models[j]][i]["predictions"][:,0]
+            plt.scatter(x_axis, y_axis, color=_colors(j), marker=_markers(j), label=models[j])
+            for n in range(len(y_axis_labels)):
+                plt.annotate(y_axis_labels[n],(x_axis[n], y_axis[n]), textcoords="offset points", xytext=(5,0), ha='left')
+        
+        plt.title("Parallel Unmasking: " + sources[i])
+        plt.xlabel("Masked Words")
+        plt.ylabel("Score (" + r"$\alpha =$ " + str(alpha) + ")")
+        plt.ylim(0,1)
+        plt.legend(bbox_to_anchor=(0,1.1,1,0.2), loc="lower left", mode="expand", borderaxespad=0, ncol=2)
+        plt.savefig(output_dir + "plot_all_" + str(i) + ".png", bbox_inches="tight")
+    plt.close('all')
+
+def _plot_each(sources, hypotheses, alpha, output_dir):
+    models = list(hypotheses)
+    for j in range(len(models)):
+        plt.clf()
+        fig, axs = plt.subplots(1, len(sources), sharey=True, figsize=FIG_SIZE_HORIZ, squeeze=False)
+        fig.suptitle("Parallel Unmasking (" + models[j] + "): ")
+        fig.supxlabel("Masked Words")
+        fig.supylabel("Predictions (" + r"$\alpha =$ " + str(alpha) + ")")
+        for i in range(len(sources)):
+            x_axis = TWEET_TOKENIZER.tokenize(sources[i])
+            y_axis = hypotheses[models[j]][i]["scores"].transpose()
+            y_axis_labels = hypotheses[models[j]][i]["predictions"].transpose()
+            _ = sns.heatmap(y_axis, annot=y_axis_labels, fmt='', linewidths=.5, cmap="YlGnBu", ax=axs[0,i], vmin=0, vmax=1)
+            axs[0,i].set(title=sources[i])
+            axs[0,i].set(xticklabels=x_axis)
+            axs[0,i].set(yticklabels=['Top ' + str(k+1) for k in range(y_axis.shape[0])])
+        fig.tight_layout(pad=1.5)
+        plt.savefig(output_dir + "plot_each_" + str(j) + ".png")
+    plt.close('all')
+
+def _plot_each_alpha(sources, hypotheses, output_dir):
+    alphas = sorted(list(hypotheses))
+    models = list(hypotheses[alphas[0]])
+    for j in range(len(models)):
+        plt.clf()
+        fig, axs = plt.subplots(len(sources), 1, figsize=FIG_SIZE_VERTIC, squeeze=False)
+        fig.suptitle("Parallel Unmasking (" + models[j] + "): ")
+        fig.supxlabel("alpha")
+        fig.supylabel("Score: " + r"$(1-\alpha)$ softmax + $\alpha$ edit_distance_score")
+        for i in range(len(sources)):
+            for k in range(len(TWEET_TOKENIZER.tokenize(sources[i]))):
+                y_axis = [ hypotheses[alpha][models[j]][i]["scores"][k,0] for alpha in alphas ]
+                y_axis_labels = [ hypotheses[alpha][models[j]][i]["predictions"][k,0] for alpha in alphas ]
+                axs[i,0].plot(alphas, y_axis, color=_colors(k), marker=_markers(k))
+                for n in range(len(y_axis_labels)):
+                    axs[i,0].annotate(y_axis_labels[n],(alphas[n], y_axis[n]), textcoords="offset points", xytext=(5,0), ha='left')
+            axs[i,0].set(title=sources[i])
+            #axs[i,0].set(xticklabels=alphas)
+            axs[i,0].set(ylim=[0,1])
+        fig.tight_layout(pad=1.5)
+        plt.savefig(output_dir + "plot_each_alpha_" + str(j) + ".png")
+    plt.close('all')
+
+def _plot_scores_each_alpha(scores, data_params, output_dir):
+    alphas = sorted(list(scores))
+    models = list(scores[alphas[0]])
+    metrics = list(scores[alphas[0]][models[0]])
+    plt.clf()
+    fig, axs = plt.subplots(len(metrics), 1, figsize=FIG_SIZE_VERTIC, squeeze=False)
+    fig.suptitle("Parallel Unmasking (" + data_params + "): ")
+    fig.supxlabel("alpha")
+    fig.supylabel("Score: " + r"$(1-\alpha)$ softmax + $\alpha$ edit_distance_score")
+    for i in range(len(metrics)):
+        for k in range(len(models)):
+            y_axis = [ scores[alpha][models[k]][metrics[i]] for alpha in alphas ]
+            axs[i,0].plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
+        axs[i,0].set(title=metrics[i])
+        axs[i,0].set(ylim=[0,100])
+    fig.tight_layout(pad=1.5)
+    handles, labels = axs[0,0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper left", ncol=2)
+    plt.savefig(os.path.join(output_dir, "plot_scores_each_alpha.png"))
+    plt.close('all')
+
+def plot_all(sources, hypotheses, alpha, output_dir):
+    os.makedirs(output_dir, exist_ok=True)
+    print("Plotting comparison of top 1 predictions of all models...")
+    _plot_all(sources, hypotheses[str(alpha)], alpha, output_dir)
+    print("Plotting top k predictions of each model...")
+    _plot_each(sources, hypotheses[str(alpha)], alpha, output_dir)
+    print("Figures saved in " + output_dir)
+
+def plot_all_by_alpha(sources, hypotheses, output_dir):
+    os.makedirs(output_dir, exist_ok=True)
+    print("Plotting top 1 predictions of each model by alpha...")
+    _plot_each_alpha(sources, hypotheses, output_dir)
+    print("Figures saved in " + output_dir)
+
+def plot_scores_by_alpha(scores, data_params, output_dir):
+    os.makedirs(output_dir, exist_ok=True)
+    print("Plotting scores of each model by alpha...")
+    _plot_scores_each_alpha(scores, data_params, output_dir)
+    print("Figures saved in " + output_dir) 
+
+#--------------- Output generation functions ---------------#
+
+def _write_each(hypotheses, data_params, output_dir):
+    models = list(hypotheses)
+    for j in range(len(models)):
+        file_path = output_dir + models[j] + "." + data_params + ".norm"
+        with open(file_path, "w") as f:
+            for output in hypotheses[models[j]]:
+                f.write(output["top_output_sentence"] + "\n")
+
+def write_all(hypotheses, alpha, data_params, output_dir):
+    os.makedirs(output_dir, exist_ok=True)
+    print("Writing model predictions sentences for each model...")
+    _write_each(hypotheses[str(alpha)], data_params, output_dir)
+    print("Files saved in " + output_dir)
+
+def write_sentences(dataset, file_path):
+    with open(file_path, "w") as f:
+        for rows in dataset:
+            f.write(rows["top_output_sentence"] + "\n")
+
+def generate(alpha, models, sources, hypotheses):
+    for model in models:
+        model["corrector"].alpha = alpha
+    print("Generating mask predictions with alpha = " + str(alpha) + "...")
+    hypotheses[str(alpha)] = unmask_batch(models, sources)
+
+def _confustion_matrix_by_row(src, ref, pred):
+    '''
+    example src: [ 'Jst', 'read', 'a', 'tweet', 'lol', 'and', 'l', 'o', 'v', 'e', 'it' ]
+    example pred: [ 'just', 'read', 'a', 'tweet', 'laughing out loud', 'and', 'love', '', '', '', 'it' ]
+    '''
+    tn = tp = fn = fp = 0
+    for (s, r, p) in zip(src, ref, pred):
+        tn += (s == r) and (r == p)
+        fp += (s == r) and (r != p)
+        fn += (s != r) and (r != p)
+        tp += (s != r) and (r == p)
+    return pd.Series({
+        "TN": tn,
+        "TP": tp,
+        "FN": fn,
+        "FP": fp
+    })
+
+def scorer(source_file, reference_file, prediction_file, aligned=False):
+    scores = {}
+    
+    # Metrics applied to aligned predictions
+    if aligned:
+        sources = pd.read_json(source_file).set_index("index").rename(columns={"data": "sources"})
+        references = pd.read_json(reference_file).set_index("index").rename(columns={"data": "references"})
+        predictions = pd.read_json(prediction_file).set_index("index").rename(columns={"data": "predictions"})
+        data = pd.concat([sources, references, predictions], axis=1)
+        
+        data[["TN", "TP", "FN", "FP"]] = pd.DataFrame(columns=["TN", "TP", "FN", "FP"], index=data.index.copy(), dtype='Int64').fillna(0)
+        data[["TN", "TP", "FN", "FP"]] = data[["sources", "references", "predictions"]].apply(lambda x: _confustion_matrix_by_row(*x), axis=1)
+        confustion_matrix = data[["TN", "TP", "FN", "FP"]].sum()
+        
+        scores["accuracy"] = (confustion_matrix["TP"] + confustion_matrix["TN"]) / confustion_matrix.sum() * 100
+        scores["err"] = (confustion_matrix["TP"] - confustion_matrix["FP"]) / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
+        
+    # Metrics applied directly to the predictions
+    else:
+        data = load_dataset('text', data_files={ "predictions": prediction_file, "references": reference_file })
+
+        sacrebleu = evaluate.load("sacrebleu")
+        ter = evaluate.load("ter")
+        wer = evaluate.load("wer")
+        scores["sacrebleu"] = sacrebleu.compute(predictions=data["predictions"]["text"], references=data["references"]["text"])["score"]
+        scores["ter"] = ter.compute(predictions=data["predictions"]["text"], references=data["references"]["text"])["score"]
+        scores["wer"] = wer.compute(predictions=data["predictions"]["text"], references=data["references"]["text"]) * 100
+    
+    return scores
+
+#--------------- Stats functions ---------------#
+
+def _number_of_norms_by_row(src, pred):
+    '''
+    example src: [ 'Jst', 'read', 'a', 'tweet', 'lol', 'and', 'l', 'o', 'v', 'e', 'it' ]
+    example pred: [ 'just', 'read', 'a', 'tweet', 'laughing out loud', 'and', 'love', '', '', '', 'it' ]
+    '''
+    nb_0 = nb_1_1 = nb_1_n = nb_n_1 = 0
+    for i in range(len(src)):
+        if src[i] == pred[i]:
+            nb_0 += 1
+        else:
+            pred_i_split_length = len(pred[i].split())
+            if pred_i_split_length == 0:
+                pass
+            elif pred_i_split_length == 1:
+                # if the next pred is empty
+                if (i+1) < len(pred) and len(pred[i+1].split()) == 0:
+                    nb_n_1 += 1
+                else:
+                    nb_1_1 += 1
+            else:
+                nb_1_n += 1
+    return pd.Series({
+        "NB_O": nb_0,
+        "NB_1_1": nb_1_1,
+        "NB_1_N": nb_1_n,
+        "NB_N_1": nb_n_1
+    })
+
+def stats(source_file, prediction_file, aligned=True):
+    stats = {}
+
+    if aligned:
+        sources = pd.read_json(source_file).set_index("index").rename(columns={"data": "sources"})
+        predictions = pd.read_json(prediction_file).set_index("index").rename(columns={"data": "predictions"})
+        data = pd.concat([sources, predictions], axis=1)
+
+        data[["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"]] = pd.DataFrame(columns=["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"], index=data.index.copy(), dtype='Int64').fillna(0)
+        data[["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"]] = data[["sources", "predictions"]].apply(lambda x: _number_of_norms_by_row(*x), axis=1)
+        number_of_norms = data[["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"]].sum()
+        total = number_of_norms.sum()
+        total_normed = number_of_norms[["NB_1_1", "NB_1_N", "NB_N_1"]].sum()
+
+        stats["same"] = number_of_norms["NB_0"] / total * 100
+        stats["normed"] = 100 - stats["same"]
+        
+        stats["normed_1_1_relative"] = (number_of_norms["NB_1_1"] / total_normed * 100) if total_normed != 0 else 0.0
+        stats["normed_1_n_relative"] = (number_of_norms["NB_1_N"] / total_normed * 100) if total_normed != 0 else 0.0
+        stats["normed_n_1_relative"] = (number_of_norms["NB_N_1"] / total_normed * 100) if total_normed != 0 else 0.0
+
+        stats["normed_1_1_all"] = number_of_norms["NB_1_1"] / total * 100
+        stats["normed_1_n_all"] = number_of_norms["NB_1_N"] / total * 100
+        stats["normed_n_1_all"] = number_of_norms["NB_N_1"] / total * 100
+            
+    return stats
+
+#--------------- Alignment functions ---------------#
+
+def _index_alignments_by_row(src, pred):
+    '''
+    example src: [ 'Jst', 'read', 'a', 'tweet', 'lol', 'and', 'l', 'o', 'v', 'e', 'it' ]
+    example pred: [ 'just', 'read', 'a', 'tweet', 'laughing out loud', 'and', 'love', '', '', '', 'it' ]
+    '''
+    pairs = []
+    j = 0
+    for i in range(len(src)):
+        pred_i_split_length = len(pred[i].split())
+        if pred_i_split_length <= 1:
+            pairs.append((i,j))
+            # if the next pred is not empty
+            if not( (i+1) < len(pred) and len(pred[i+1].split() ) == 0):
+                j += 1
+        else:
+            for k in range(pred_i_split_length):
+                pairs.append((i, i + k))
+            j = i + k + 1
+    return pd.Series({
+        "pairs": ' '.join(map(lambda p: str(p[0]) + '-' + str(p[1]), pairs))
+    })
+
+def index_alignments(source_file, prediction_file):
+    sources = pd.read_json(source_file).set_index("index").rename(columns={ "data": "sources" })
+    predictions = pd.read_json(prediction_file).set_index("index").rename(columns={ "data": "predictions" })
+    data = pd.concat([sources, predictions], axis=1)
+
+    data["pairs"] = pd.DataFrame(columns=["pairs"])
+    data["pairs"] = data[["sources", "predictions"]].apply(lambda x: _index_alignments_by_row(*x), axis=1)
+
+    return data["pairs"]
+
+def _index_alignments_systran_by_row(aligner, src, pred):
+    pairs = aligner.align(src.split(), pred.split())
+    return pd.Series({
+        "pairs": ' '.join(map(lambda p: str(p[0]) + '-' + str(p[1]), pairs["alignments"]))
+    })
+
+def index_alignments_systran(aligner, input_file):
+    data = pd.read_csv(input_file, header=None, names=["sources", "predictions"], delimiter="\|\|\|")
+    data["pairs"] = pd.DataFrame(columns=["pairs"])
+    data["pairs"] = data[["sources", "predictions"]].apply(lambda x: _index_alignments_systran_by_row(aligner, *x), axis=1)
+    return data["pairs"]
+
+def _index_alignments_tuples_by_row(pairs_string):
+    return pd.Series({
+        "pairs_list": list(map(lambda p: tuple(map(int, p.split('-'))), pairs_string.split()))
+    })
+
+def index_alignments_tuples(alignment_pairs_file):
+    data = pd.read_csv(alignment_pairs_file, header=None, names=["pairs"])
+
+    data["pairs_list"] = pd.DataFrame(columns=["pairs_list"])
+    data["pairs_list"] = data[["pairs"]].apply(lambda x: _index_alignments_tuples_by_row(*x), axis=1)
+
+    return data["pairs_list"]
+
+def _aer_by_row(ref, pred):
+    ref_align = Alignment(ref)
+    pred_align = Alignment(pred)
+    aer = alignment_error_rate(ref_align, pred_align)
+    return pd.Series({
+        "aer": aer
+    })
+
+def aer(reference_file, prediction_file):
+    data = pd.DataFrame(columns=["reference_pairs", "prediction_pairs"])
+    data["reference_pairs"] = index_alignments_tuples(reference_file)
+    data["prediction_pairs"] = index_alignments_tuples(prediction_file)
+
+    data["aer"] = pd.DataFrame(columns=["aer"])
+    data["aer"] = data[["reference_pairs", "prediction_pairs"]].apply(lambda x: _aer_by_row(*x), axis=1)
+
+    return data["aer"].mean() * 100
+    

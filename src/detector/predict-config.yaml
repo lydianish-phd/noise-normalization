@@ -1,0 +1,6 @@
+# Comments
+
+input-file : /scratch/lnishimw/datasets/lexnorm2015/test/test.uncased.raw.src
+output-dir : /scratch/lnishimw/experiments/noise-normalization/detector/draft_experiment
+model-path : /scratch/lnishimw/experiments/noise-normalization/detector/experiment_010/models
+verbose: False

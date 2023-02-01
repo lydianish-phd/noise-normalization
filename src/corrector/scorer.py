@@ -1,0 +1,58 @@
+import json, argparse, os
+from fnmatch import fnmatch
+import utils
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-s", "--src", dest="source_file", help="path to source file", type=str, default="/scratch/lnishimw/datasets/lexnorm2015/test/test.uncased.raw.src")
+    parser.add_argument("-r", "--ref", dest="reference_file", help="path to reference file", type=str, default="/scratch/lnishimw/datasets/lexnorm2015/test/test.uncased.raw.ref")
+    parser.add_argument("-o", "--output-dir", dest="output_dir", help="path to directory to save scores (where the prediction files are)", type=str, default="/scratch/lnishimw/experiments/noise-normalization/corrector/draft_experiment")
+    parser.add_argument("-a", "--aligned", dest="aligned", help="the data is aligned (1-1, 1-n, n-1 normalization)", default=False, action="store_true")
+    parser.add_argument("-b", "--baseline", dest="baseline", help="generate leave-as-is baseline scores", default=False, action="store_true")
+    args = parser.parse_args()
+
+    os.makedirs(args.output_dir, exist_ok=True)
+    if args.baseline:
+        # baseline scores file
+        prediction_file = args.source_file
+        source_filename = os.path.basename(args.source_file)
+        if args.aligned:
+            baseline_filename = "baseline." + '.'.join(source_filename.split('.')[1:-2]) + ".json"
+        else:
+            baseline_filename = "baseline." + '.'.join(source_filename.split('.')[1:-1]) + ".json"
+        output_file = os.path.join(args.output_dir, baseline_filename)
+        scores = {}
+        scores["model_name"] = "LAI"
+        scores["data_params"] = baseline_filename.split('.')[1:-1]
+        scores["metrics"] = utils.scorer(args.source_file, args.reference_file, prediction_file, aligned=args.aligned)
+        scores["stats"] = utils.stats(args.source_file, prediction_file, aligned=args.aligned)
+        print("scores", scores)
+        with open(output_file, 'w') as f:
+            json.dump(scores, f)
+        
+        # reference stats file
+        if args.aligned:
+            reference_stats_filename = "reference_stats." + '.'.join(source_filename.split('.')[1:-2]) + ".json"
+            output_file = os.path.join(args.output_dir, reference_stats_filename)
+            stats = {}
+            stats["data_params"] = reference_stats_filename.split('.')[1:-1]
+            stats["stats"] = utils.stats(args.source_file, args.reference_file)
+            print("stats", stats)
+            with open(output_file, 'w') as f:
+                json.dump(stats, f)
+    else:
+        all_scores = []
+        output_file = os.path.join(args.output_dir, "scores.uncased.raw.json")
+        for filename in os.listdir(args.output_dir):
+            if fnmatch(filename, "*.uncased.raw.norm"):
+                prediction_file = os.path.join(args.output_dir, filename)
+                filename_split = filename.split('.')
+                scores = {}
+                scores["model_name"] = filename_split[0]
+                scores["data_params"] = filename_split[1:-1]
+                scores["metrics"] = utils.scorer(args.source_file, args.reference_file, prediction_file, aligned=args.aligned)
+                scores["stats"] = utils.stats(args.source_file, prediction_file, aligned=args.aligned)
+                all_scores.append(scores)
+        print("scores", all_scores)
+        with open(output_file, 'w') as f:
+            json.dump(all_scores, f)
