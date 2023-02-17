@@ -56,6 +56,7 @@ MULTI_NOISE_LABELS = [ 'O' if model.name == MultiNoiseLabels.NOT_NOISY.name else
 
 class DetectorModels(Enum):
     BERT = "bert-base-uncased"
+    ELECTRA = "google/electra-base-generator"
 
 DETECTOR_MODEL_NAMES = [ model.name for model in list(DetectorModels) ]
 
@@ -67,6 +68,11 @@ class CorrectorModels(Enum):
     BART = "facebook/bart-base"
     SPANBERT = "SpanBERT/spanbert-base-cased"
     ELECTRA = "google/electra-base-generator"
+    DEBERTA = "microsoft/deberta-v3-base"
+    BERT_WWM = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_017/models"
+    SPANBERT_WWM = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_017b/models"
+    ELECTRA_WWM = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_017c/models"
+    BARTENSHTEIN = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_016c/models"
 
 CORRECTOR_MODEL_NAMES = [ model.name for model in list(CorrectorModels) ]
 
@@ -535,7 +541,7 @@ def _plot_each_alpha(sources, hypotheses, output_dir):
         plt.savefig(output_dir + "plot_each_alpha_" + str(j) + ".png")
     plt.close('all')
 
-def _plot_scores_each_alpha(scores, data_params, output_dir):
+def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
     alphas = sorted(list(scores))
     models = list(scores[alphas[0]])
     metrics = list(scores[alphas[0]][models[0]])
@@ -549,7 +555,8 @@ def _plot_scores_each_alpha(scores, data_params, output_dir):
             y_axis = [ scores[alpha][models[k]][metrics[i]] for alpha in alphas ]
             axs[i,0].plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
         axs[i,0].set(title=metrics[i])
-        axs[i,0].set(ylim=[0,100])
+        if not zoom:
+            axs[i,0].set(ylim=[0,100])
     fig.tight_layout(pad=1.5)
     handles, labels = axs[0,0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper left", ncol=2)
@@ -570,10 +577,10 @@ def plot_all_by_alpha(sources, hypotheses, output_dir):
     _plot_each_alpha(sources, hypotheses, output_dir)
     print("Figures saved in " + output_dir)
 
-def plot_scores_by_alpha(scores, data_params, output_dir):
+def plot_scores_by_alpha(scores, data_params, output_dir, zoom=False):
     os.makedirs(output_dir, exist_ok=True)
     print("Plotting scores of each model by alpha...")
-    _plot_scores_each_alpha(scores, data_params, output_dir)
+    _plot_scores_each_alpha(scores, data_params, output_dir, zoom)
     print("Figures saved in " + output_dir) 
 
 #--------------- Output generation functions ---------------#

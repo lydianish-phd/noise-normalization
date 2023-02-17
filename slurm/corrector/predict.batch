@@ -33,7 +33,11 @@ module load cuda/10.2
 source $HOME/.bashrc
 source $HOME/.bash_profile
 source activate pt_env
- 
+
+# to be able to use unique utils file
+SCRIPTS_PATH=$HOME/noise-normalization/src/
+export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
+
 echo "### Normalizing detected noisy words ###"
 
 EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/corrector/experiment_020

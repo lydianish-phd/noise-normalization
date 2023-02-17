@@ -12,6 +12,11 @@ source $HOME/.bashrc
 source $HOME/.bash_profile
 source activate pt_env
 
+# to be able to use unique utils file
+SCRIPTS_PATH=$HOME/noise-normalization/src/
+export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
+
+
 OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_007/predictions
 
 for DIR_PATH in $OUTPUT_DIR/*

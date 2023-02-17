@@ -12,6 +12,10 @@ source $HOME/.bashrc
 source $HOME/.bash_profile
 source activate pt_env
 
+# to be able to use unique utils file
+SCRIPTS_PATH=$HOME/noise-normalization/src/
+export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
+
 DATA_PATH=$DATASETS/lexnorm2015
 REFERENCE_FILE=$DATA_PATH/test/test.uncased.aligned.indices.src-ref
 OUTPUT_DIR=$EXPERIMENTS/noise-normalization/alignments/experiment_008b

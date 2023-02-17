@@ -21,6 +21,10 @@ source $HOME/.bashrc
 source $HOME/.bash_profile
 source activate pt_env
 
+# to be able to use unique utils file
+SCRIPTS_PATH=$HOME/noise-normalization/src/
+export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
+
 MODEL_PATH=$MODELS/checkpoints
 DATA_PATH=$DATASETS/lexnorm2015
 INPUT_FILE=$DATA_PATH/test/test.uncased.raw.src-ref
