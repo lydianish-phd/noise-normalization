@@ -56,6 +56,7 @@ MULTI_NOISE_LABELS = [ 'O' if model.name == MultiNoiseLabels.NOT_NOISY.name else
 
 class DetectorModels(Enum):
     BERT = "bert-base-uncased"
+    ELECTRA = "google/electra-base-generator"
 
 DETECTOR_MODEL_NAMES = [ model.name for model in list(DetectorModels) ]
 

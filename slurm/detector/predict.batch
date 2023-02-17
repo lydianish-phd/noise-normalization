@@ -23,7 +23,7 @@ source activate pt_env
 
 echo "### Predicting noise labels ###"
 
-EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/detector/experiment_020b
+EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/detector/experiment_020
 CONFIG_FILE=$EXPERIMENT_PATH/predict-config.yaml
 
 python $HOME/noise-normalization/src/detector/predict.py -c $CONFIG_FILE
