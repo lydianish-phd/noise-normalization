@@ -51,4 +51,4 @@ done
 
 echo "### Score plots ###" 
 
-python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS
+python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -z
