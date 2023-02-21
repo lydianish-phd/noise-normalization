@@ -551,12 +551,18 @@ def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
     fig.supxlabel("alpha")
     fig.supylabel("Score: " + r"$(1-\alpha)$ softmax + $\alpha$ edit_distance_score")
     for i in range(len(metrics)):
-        for k in range(len(models)):
-            y_axis = [ scores[alpha][models[k]][metrics[i]] for alpha in alphas ]
+        baseline = scores[alphas[0]][models[0]][metrics[i]]
+        y_baseline = baseline if not zoom else 0
+        axs[i,0].axhline(y = y_baseline, color =_colors(0), linestyle = "dashed")
+        axs[i,0].annotate("identity baseline: " + "{:.2f}".format(baseline), (alphas[-3], y_baseline))
+        for k in range(1, len(models)):
+            y_axis = [ scores[alpha][models[k]][metrics[i]] - (baseline if zoom else 0) for alpha in alphas ]
             axs[i,0].plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
-        axs[i,0].set(title=metrics[i])
+        axs[i,0].set(title=metrics[i] + (" $\Delta$" if zoom else ""))
         if not zoom:
             axs[i,0].set(ylim=[0,100])
+        else:
+            axs[i,0].minorticks_on()
     fig.tight_layout(pad=1.5)
     handles, labels = axs[0,0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper left", ncol=2)
