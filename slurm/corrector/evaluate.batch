@@ -26,12 +26,13 @@ SCRIPTS_PATH=$HOME/noise-normalization/src/
 export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
 INPUT_DIR=$DATASETS/lexnorm2015
-OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_011g
+OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_011h
 PREDICTIONS_DIR=$OUTPUT_DIR/predictions
 DATA_PARAMS="uncased raw"
 DATA_PARAMS_EXT=$(echo $DATA_PARAMS | sed "s/ /./g") # uncased.raw
 SOURCE_FILE=$INPUT_DIR/test/test.$DATA_PARAMS_EXT.src
 REFERENCE_FILE=$INPUT_DIR/test/test.$DATA_PARAMS_EXT.ref
+METRICS="sacrebleu ter wer"
 
 echo "### Post-processing ###" 
 
@@ -49,7 +50,7 @@ for DIR_PATH in $PREDICTIONS_DIR/*
 do
     if [ -d "$DIR_PATH" ]
     then
-        python $HOME/noise-normalization/src/corrector/scorer.py -s $SOURCE_FILE -r $REFERENCE_FILE -o $DIR_PATH
+        python $HOME/noise-normalization/src/corrector/scorer.py -s $SOURCE_FILE -r $REFERENCE_FILE -o $DIR_PATH #-m $METRICS
     fi
 done
 

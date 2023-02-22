@@ -634,7 +634,7 @@ def _confustion_matrix_by_row(src, ref, pred):
         "FP": fp
     })
 
-def scorer(source_file, reference_file, prediction_file, metrics, aligned=False):
+def scorer(source_file, reference_file, prediction_file, metrics=[], aligned=False):
     scores = {}
     
     # Metrics applied to aligned predictions
@@ -655,7 +655,7 @@ def scorer(source_file, reference_file, prediction_file, metrics, aligned=False)
         
     # Metrics applied directly to the predictions
     else:
-        data = load_dataset('text', data_files={ "predictions": prediction_file, "references": reference_file })
+        data = load_dataset('text', data_files={ "sources": source_file, "predictions": prediction_file, "references": reference_file })
 
         if "sacrebleu" in metrics:
             sacrebleu = evaluate.load("sacrebleu")

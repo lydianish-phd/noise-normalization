@@ -25,7 +25,7 @@ if __name__ == "__main__":
         scores = {}
         scores["model_name"] = "LAI"
         scores["data_params"] = baseline_filename.split('.')[1:-1]
-        scores["metrics"] = utils.scorer(args.source_file, args.reference_file, prediction_file, aligned=args.aligned)
+        scores["metrics"] = utils.scorer(args.source_file, args.reference_file, prediction_file, metrics=args.metrics, aligned=args.aligned)
         scores["stats"] = utils.stats(args.source_file, prediction_file, aligned=args.aligned)
         print("scores", scores)
         with open(output_file, 'w') as f:
