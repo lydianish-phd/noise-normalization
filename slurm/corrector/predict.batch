@@ -9,19 +9,19 @@
 #SBATCH --hint=multithread       # we get physical cores not logical
 #SBATCH --time=48:00:00               # Time limit hrs:min:sec
 #SBATCH --output=/scratch/lnishimw/logs/noise-normalization/corrector/predict/corrector-predict_%j.log # Standard output and error log
-#SBATCH --array=1-6
+#SBATCH --array=8-10
 
-model[0]="BERT"
-model[1]="BERTWEET"
-model[2]="ROBERTA"
-model[3]="TWITTER_ROBERTA" 
-model[4]="BART" # to do
-model[5]="SPANBERT" # to do
-model[6]="ELECTRA"
+# model[0]="BERT"
+# model[1]="BERTWEET"
+# model[2]="ROBERTA"
+# model[3]="TWITTER_ROBERTA" 
+# model[4]="BART" # to do
+# model[5]="SPANBERT" # to do
+# model[6]="ELECTRA"
 # model[7]="DEBERTA"
-# model[8]="BERT_WWM"
-# model[9]="SPANBERT_WWM"
-# model[10]="ELECTRA_WWM"
+model[8]="BERT_WWM"
+model[9]="SPANBERT_WWM"
+model[10]="ELECTRA_WWM"
 
 echo "### Running $SLURM_JOB_NAME ###"
 
@@ -40,7 +40,7 @@ export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
 echo "### Normalizing detected noisy words ###"
 
-EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/corrector/experiment_011f
+EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/corrector/experiment_018d
 CONFIG_FILE=$EXPERIMENT_PATH/predict-config.yaml
 
 python $HOME/noise-normalization/src/corrector/predict.py -c $CONFIG_FILE -m "${model[$SLURM_ARRAY_TASK_ID]}"
