@@ -9,6 +9,7 @@ if __name__ == "__main__":
     parser.add_argument("-o", "--output-dir", dest="output_dir", help="path to directory to save scores (where the prediction files are)", type=str, default="/scratch/lnishimw/experiments/noise-normalization/corrector/draft_experiment")
     parser.add_argument("-a", "--aligned", dest="aligned", help="the data is aligned (1-1, 1-n, n-1 normalization)", default=False, action="store_true")
     parser.add_argument("-b", "--baseline", dest="baseline", help="generate leave-as-is baseline scores", default=False, action="store_true")
+    parser.add_argument("-m", "--metrics", dest="metrics", help="space-separated list of metric names (accuracy, err, sacrebleu, comet, ter, wer)", nargs="+", type=str, default=["sacrebleu", "comet"])
     args = parser.parse_args()
 
     os.makedirs(args.output_dir, exist_ok=True)
@@ -50,7 +51,7 @@ if __name__ == "__main__":
                 scores = {}
                 scores["model_name"] = filename_split[0]
                 scores["data_params"] = filename_split[1:-1]
-                scores["metrics"] = utils.scorer(args.source_file, args.reference_file, prediction_file, aligned=args.aligned)
+                scores["metrics"] = utils.scorer(args.source_file, args.reference_file, prediction_file, metrics=args.metrics, aligned=args.aligned)
                 scores["stats"] = utils.stats(args.source_file, prediction_file, aligned=args.aligned)
                 all_scores.append(scores)
         print("scores", all_scores)

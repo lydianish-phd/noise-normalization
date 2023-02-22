@@ -634,7 +634,7 @@ def _confustion_matrix_by_row(src, ref, pred):
         "FP": fp
     })
 
-def scorer(source_file, reference_file, prediction_file, aligned=False):
+def scorer(source_file, reference_file, prediction_file, metrics, aligned=False):
     scores = {}
     
     # Metrics applied to aligned predictions
@@ -648,19 +648,27 @@ def scorer(source_file, reference_file, prediction_file, aligned=False):
         data[["TN", "TP", "FN", "FP"]] = data[["sources", "references", "predictions"]].apply(lambda x: _confustion_matrix_by_row(*x), axis=1)
         confustion_matrix = data[["TN", "TP", "FN", "FP"]].sum()
         
-        scores["accuracy"] = (confustion_matrix["TP"] + confustion_matrix["TN"]) / confustion_matrix.sum() * 100
-        scores["err"] = (confustion_matrix["TP"] - confustion_matrix["FP"]) / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
+        if "accuracy" in metrics:
+            scores["accuracy"] = (confustion_matrix["TP"] + confustion_matrix["TN"]) / confustion_matrix.sum() * 100
+        if "err" in metrics:
+            scores["err"] = (confustion_matrix["TP"] - confustion_matrix["FP"]) / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
         
     # Metrics applied directly to the predictions
     else:
         data = load_dataset('text', data_files={ "predictions": prediction_file, "references": reference_file })
 
-        sacrebleu = evaluate.load("sacrebleu")
-        ter = evaluate.load("ter")
-        wer = evaluate.load("wer")
-        scores["sacrebleu"] = sacrebleu.compute(predictions=data["predictions"]["text"], references=data["references"]["text"])["score"]
-        scores["ter"] = ter.compute(predictions=data["predictions"]["text"], references=data["references"]["text"])["score"]
-        scores["wer"] = wer.compute(predictions=data["predictions"]["text"], references=data["references"]["text"]) * 100
+        if "sacrebleu" in metrics:
+            sacrebleu = evaluate.load("sacrebleu")
+            scores["sacrebleu"] = sacrebleu.compute(predictions=data["predictions"]["text"], references=data["references"]["text"])["score"]
+        if "comet" in metrics:
+            comet = evaluate.load("comet")
+            scores["comet"] = comet.compute(predictions=data["predictions"]["text"], references=data["references"]["text"], sources=data["sources"]["text"])["mean_score"] * 100
+        if "ter" in metrics:
+            ter = evaluate.load("ter")
+            scores["ter"] = ter.compute(predictions=data["predictions"]["text"], references=data["references"]["text"])["score"]
+        if "wer" in metrics:
+            wer = evaluate.load("wer")
+            scores["wer"] = wer.compute(predictions=data["predictions"]["text"], references=data["references"]["text"]) * 100
     
     return scores
 
