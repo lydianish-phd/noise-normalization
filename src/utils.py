@@ -554,8 +554,8 @@ def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
     for i in range(len(metrics)):
         baseline = scores[alphas[0]][models[0]][metrics[i]]
         y_baseline = baseline if not zoom else 0
-        axs[i,0].axhline(y = y_baseline, color =_colors(0), linestyle = "dashed")
-        axs[i,0].annotate("identity baseline: " + "{:.2f}".format(baseline), (alphas[-1], y_baseline))
+        axs[i,0].axhline(y = y_baseline, color =_colors(0), linestyle = "dashed", label = "Identité")
+        axs[i,0].annotate(metrics[i].upper() + "=" + "{:.2f}".format(baseline), (alphas[-1], y_baseline))
         for k in range(1, len(models)):
             y_axis = [ scores[alpha][models[k]][metrics[i]] - (baseline if zoom else 0) for alpha in alphas ]
             axs[i,0].plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
@@ -580,8 +580,10 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     baseline = scores[alphas[0]][models[0]][metric]
     y_baseline = baseline if not zoom else 0
     ax.axhline(y = y_baseline, color =_colors(0), linestyle = "dashed", label = "Identité")
-    ax.text(8.25, y_baseline + 0.1, "BLEU=" + "{:.2f}".format(baseline).replace('.', ','))
-    #ax.text(8.25, y_baseline - 1.5, "COMET=" + "{:.2f}".format(baseline).replace('.', ','))
+    if metric == "sacrebleu":
+        ax.text(8.25, y_baseline + 0.1, "BLEU=" + "{:.2f}".format(baseline).replace('.', ','))
+    if metric == "comet":
+        ax.text(8.25, y_baseline - 1.5, "COMET=" + "{:.2f}".format(baseline).replace('.', ','))
     for k in range(1, len(models)):
         y_axis = [ scores[alpha][models[k]][metric] - (baseline if zoom else 0) for alpha in alphas ]
         ax.plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
