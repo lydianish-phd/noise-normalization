@@ -82,6 +82,7 @@ NEW_WORD_MARKER = ". "
 NOISY_LABEL = 1
 INVALID_WORD_ID = - (512 + 1)
 
+
 #-----------------------------------------#
 #---------------- CLASSES ----------------#
 #-----------------------------------------#
@@ -554,7 +555,7 @@ def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
         baseline = scores[alphas[0]][models[0]][metrics[i]]
         y_baseline = baseline if not zoom else 0
         axs[i,0].axhline(y = y_baseline, color =_colors(0), linestyle = "dashed")
-        axs[i,0].annotate("identity baseline: " + "{:.2f}".format(baseline), (alphas[-3], y_baseline))
+        axs[i,0].annotate("identity baseline: " + "{:.2f}".format(baseline), (alphas[-1], y_baseline))
         for k in range(1, len(models)):
             y_axis = [ scores[alpha][models[k]][metrics[i]] - (baseline if zoom else 0) for alpha in alphas ]
             axs[i,0].plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
@@ -567,6 +568,33 @@ def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
     handles, labels = axs[0,0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper left", ncol=2)
     plt.savefig(os.path.join(output_dir, "plot_scores_each_alpha.png"))
+    plt.close('all')
+
+def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", zoom=False):
+    alphas = sorted(list(scores))
+    models = list(scores[alphas[0]])
+    models.remove(CorrectorModels.BART.name)
+    models.remove(CorrectorModels.SPANBERT.name)
+    plt.clf()
+    fig, ax = plt.subplots()
+    baseline = scores[alphas[0]][models[0]][metric]
+    y_baseline = baseline if not zoom else 0
+    ax.axhline(y = y_baseline, color =_colors(0), linestyle = "dashed", label = "Identité")
+    ax.text(8.25, y_baseline + 0.1, "BLEU=" + "{:.2f}".format(baseline).replace('.', ','))
+    #ax.text(8.25, y_baseline - 1.5, "COMET=" + "{:.2f}".format(baseline).replace('.', ','))
+    for k in range(1, len(models)):
+        y_axis = [ scores[alpha][models[k]][metric] - (baseline if zoom else 0) for alpha in alphas ]
+        ax.plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
+    ax.set(ylabel=metric + (" $\Delta$" if zoom else ""))
+    ax.set(xlabel="alpha")
+    if not zoom:
+        ax.set(ylim=[0,100])
+    else:
+        ax.minorticks_on()
+    #fig.tight_layout(pad=1.5)
+    handles, labels = ax.get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=3)
+    plt.savefig(os.path.join(output_dir, "plot_" + metric + "_each_alpha.png"))
     plt.close('all')
 
 def plot_all(sources, hypotheses, alpha, output_dir):
@@ -583,10 +611,13 @@ def plot_all_by_alpha(sources, hypotheses, output_dir):
     _plot_each_alpha(sources, hypotheses, output_dir)
     print("Figures saved in " + output_dir)
 
-def plot_scores_by_alpha(scores, data_params, output_dir, zoom=False):
+def plot_scores_by_alpha(scores, data_params, output_dir, metric, zoom=False):
     os.makedirs(output_dir, exist_ok=True)
     print("Plotting scores of each model by alpha...")
-    _plot_scores_each_alpha(scores, data_params, output_dir, zoom)
+    if metric:
+        _plot_score_each_alpha(scores, data_params, output_dir, metric, zoom)
+    else:
+        _plot_scores_each_alpha(scores, data_params, output_dir, zoom)
     print("Figures saved in " + output_dir) 
 
 #--------------- Output generation functions ---------------#

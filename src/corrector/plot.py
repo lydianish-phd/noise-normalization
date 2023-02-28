@@ -28,4 +28,4 @@ if __name__ == "__main__":
                 scores = json.load(f)
             for score_object in scores:
                 all_scores[alpha][score_object["model_name"]] = score_object["metrics"]
-    utils.plot_scores_by_alpha(all_scores, data_params, plots_dir, args.zoom)
+    utils.plot_scores_by_alpha(all_scores, data_params, plots_dir, "comet", args.zoom)
