@@ -54,6 +54,7 @@ class MultiNoiseLabels(Enum):
 
 MULTI_NOISE_LABELS = [ 'O' if model.name == MultiNoiseLabels.NOT_NOISY.name else model.name.replace('_','-') for model in list(MultiNoiseLabels) ]
 
+BIO_LABELS = "OBI"
 class DetectorModels(Enum):
     BERT = "bert-base-uncased"
     ELECTRA = "google/electra-base-generator"
@@ -423,22 +424,25 @@ def noise_labels(source_file, reference_file):
 def _print_labels(inputs, predictions):
     for i in range(predictions.shape[0]):
         word_ids = inputs.word_ids(i)
-        word_ids_string = "word ids:"
+        word_ids_string = ""
         tokens = inputs.tokens(i)
-        tokens_string = "tokens:"
-        predictions_string = "predictions:"
+        tokens_string = ""
+        predictions_string = ""
         for j in range(predictions.shape[1]):
             if predictions[i,j] > 0:
-                word_ids_string += f" {Fore.RED}" + str(word_ids[j]) + f"{Style.RESET_ALL}"
+                word_ids_string += f" {Fore.RED}" + str(word_ids[j]) if word_ids[j] is not None else "-" + f"{Style.RESET_ALL}"
                 tokens_string += f" {Fore.RED}" + str(tokens[j]) + f"{Style.RESET_ALL}"
-                predictions_string += f" {Fore.RED}" + str(predictions[i,j].item()) + f"{Style.RESET_ALL}"
+                predictions_string += f" {Fore.RED}" + BIO_LABELS[predictions[i,j].item()] + f"{Style.RESET_ALL}"
             else:
                 word_ids_string += f" {Fore.GREEN}" + str(word_ids[j]) + f"{Style.RESET_ALL}"
                 tokens_string += f" {Fore.GREEN}" + str(tokens[j]) + f"{Style.RESET_ALL}" 
-                predictions_string += f" {Fore.GREEN}" + str(predictions[i,j].item()) + f"{Style.RESET_ALL}" 
-        print("Batch index", i, word_ids_string)
+                predictions_string += f" {Fore.GREEN}" + BIO_LABELS[predictions[i,j].item()] + f"{Style.RESET_ALL}" 
+        print(word_ids_string)
+        print(tokens_string)
+        print(predictions_string)
+        """print("Batch index", i, word_ids_string)
         print("Batch index", i, tokens_string)
-        print("Batch index", i, predictions_string)
+        print("Batch index", i, predictions_string)"""
 
 def detect_noise(sources, model, tokenizer, verbose=False):
     inputs = tokenizer(sources, return_tensors="pt", padding=True)

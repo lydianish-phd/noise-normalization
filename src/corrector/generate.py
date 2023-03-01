@@ -6,7 +6,7 @@ import utils
 if __name__ == "__main__":
     parser = configargparse.ArgParser()
     parser.add("sources", help="space-separated raw input sentences (each sentence in quotes)", nargs="*", type=str)
-    parser.add("-c", "--config-file", dest="config_file", help="path to config file", type=str, is_config_file=True, default="/home/lnishimw/scripts/noise-normalization/src/corrector/generate-config.yaml")
+#    parser.add("-c", "--config-file", dest="config_file", help="path to config file", type=str, is_config_file=True, default="/home/lnishimw/scripts/noise-normalization/src/corrector/generate-config.yaml")
     parser.add("-i", "--input-file", dest="input_file", help="(Required if no sources given) path to raw input file", type=str, default="")
     parser.add("-o", "--output-dir", dest="output_dir", help="path to directory to save model outputs", type=str, default="/scratch/lnishimw/experiments/noise-normalization/corrector/draft_experiment")
     parser.add("-k", "--topk", help="k number of top predictions to generate (default 5)", type=int, default=5)
