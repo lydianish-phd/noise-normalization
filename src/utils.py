@@ -602,7 +602,11 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     if metric == "sacrebleu":
         ax.text(8.25, y_baseline + 0.1, "BLEU=" + "{:.2f}".format(baseline).replace('.', ','))
     if metric == "comet":
-        ax.text(8.25, y_baseline - 1.5, "COMET=" + "{:.2f}".format(baseline).replace('.', ','))
+        ax.text(8.25, y_baseline - 1.5, metric.upper() + "=" + "{:.2f}".format(baseline).replace('.', ','))
+    if metric == "accuracy":
+        ax.text(3, y_baseline + 0.05, metric.upper() + "=" + "{:.2f}".format(baseline).replace('.', ','))
+    elif metric:
+        ax.text(3, y_baseline + 0.1, metric.upper() + "=" + "{:.2f}".format(baseline).replace('.', ','))
     for k in range(1, len(models)):
         y_axis = [ scores[alpha][models[k]][metric] - (baseline if zoom else 0) for alpha in alphas ]
         ax.plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
@@ -632,7 +636,7 @@ def plot_all_by_alpha(sources, hypotheses, output_dir):
     _plot_each_alpha(sources, hypotheses, output_dir)
     print("Figures saved in " + output_dir)
 
-def plot_scores_by_alpha(scores, data_params, output_dir, metric, zoom=False):
+def plot_scores_by_alpha(scores, data_params, output_dir, zoom=False, metric=""):
     os.makedirs(output_dir, exist_ok=True)
     print("Plotting scores of each model by alpha...")
     if metric:
@@ -689,14 +693,17 @@ def _confustion_matrix_by_row(src, ref, pred):
         "FP": fp
     })
 
-def scorer(source_file, reference_file, prediction_file, metrics=[], aligned=False):
+def scorer(source_file, reference_file, prediction_file, metrics=[], aligned=False, baseline=False):
     scores = {}
     
     # Metrics applied to aligned predictions
     if aligned:
         sources = pd.read_json(source_file)[["data"]].rename(columns={"data": "sources"})
         references = pd.read_json(reference_file)[["data"]].rename(columns={"data": "references"})
-        predictions = load_dataset("json", data_files=prediction_file)["train"].to_pandas()[["top_output_sentence"]].rename(columns={"top_output_sentence": "predictions"})
+        if baseline:
+            predictions = pd.read_json(prediction_file)[["data"]].rename(columns={"data": "predictions"})
+        else:
+            predictions = load_dataset("json", data_files=prediction_file)["train"].to_pandas()[["top_output_sentence"]].rename(columns={"top_output_sentence": "predictions"})
         data = pd.concat([sources, references, predictions], axis=1)
         
         data[["TN", "TP", "FN", "FP"]] = pd.DataFrame(columns=["TN", "TP", "FN", "FP"], dtype='Int64').fillna(0)
@@ -705,8 +712,11 @@ def scorer(source_file, reference_file, prediction_file, metrics=[], aligned=Fal
         
         scores["accuracy"] = (confustion_matrix["TP"] + confustion_matrix["TN"]) / confustion_matrix.sum() * 100
         scores["precision"] = confustion_matrix["TP"] / (confustion_matrix["TP"] + confustion_matrix["FP"]) * 100
+        scores["precision"] = np.nan_to_num(scores["precision"])
         scores["recall"] = confustion_matrix["TP"] / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
+        scores["recall"] = np.nan_to_num(scores["recall"])
         scores["fscore"] = 2 * scores["precision"] * scores["recall"] / (scores["precision"] + scores["recall"])
+        scores["fscore"] = np.nan_to_num(scores["fscore"])
         scores["err"] = (confustion_matrix["TP"] - confustion_matrix["FP"]) / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
         
     # Metrics applied directly to the predictions
@@ -758,12 +768,15 @@ def _number_of_norms_by_row(src, pred):
         "NB_N_1": nb_n_1
     })
 
-def stats(source_file, prediction_file, aligned=True):
+def stats(source_file, prediction_file, aligned=True, baseline=False):
     stats = {}
 
     if aligned:
-        sources = pd.read_json(source_file).set_index("index").rename(columns={"data": "sources"})
-        predictions = load_dataset("json", data_files=prediction_file)["train"].to_pandas()[["top_output_sentence"]].rename(columns={"top_output_sentence": "predictions"})
+        sources = pd.read_json(source_file)[["data"]].rename(columns={"data": "sources"})
+        if baseline:
+            predictions = pd.read_json(prediction_file)[["data"]].rename(columns={"data": "predictions"})
+        else:
+            predictions = load_dataset("json", data_files=prediction_file)["train"].to_pandas()[["top_output_sentence"]].rename(columns={"top_output_sentence": "predictions"})
         data = pd.concat([sources, predictions], axis=1)
 
         data[["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"]] = pd.DataFrame(columns=["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"], dtype='Int64').fillna(0)

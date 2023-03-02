@@ -26,23 +26,23 @@ SCRIPTS_PATH=$HOME/noise-normalization/src/
 export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
 INPUT_DIR=$DATASETS/lexnorm2015
-OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_011h
+OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_011j
 PREDICTIONS_DIR=$OUTPUT_DIR/predictions
-DATA_PARAMS="uncased raw"
+DATA_PARAMS="uncased aligned"
 DATA_PARAMS_EXT=$(echo $DATA_PARAMS | sed "s/ /./g") # uncased.raw
-SOURCE_FILE=$INPUT_DIR/test/test.$DATA_PARAMS_EXT.src
-REFERENCE_FILE=$INPUT_DIR/test/test.$DATA_PARAMS_EXT.ref
+SOURCE_FILE=$INPUT_DIR/test/test.$DATA_PARAMS_EXT.src.json
+REFERENCE_FILE=$INPUT_DIR/test/test.$DATA_PARAMS_EXT.ref.json
 METRICS="sacrebleu ter wer"
 
-echo "### Post-processing ###" 
+# echo "### Post-processing ###" 
 
-for DIR_PATH in $PREDICTIONS_DIR/*
-do
-    if [ -d "$DIR_PATH" ]
-    then
-        python $HOME/noise-normalization/src/corrector/postprocess.py -o $DIR_PATH
-    fi
-done
+# for DIR_PATH in $PREDICTIONS_DIR/*
+# do
+#     if [ -d "$DIR_PATH" ]
+#     then
+#         python $HOME/noise-normalization/src/corrector/postprocess.py -o $DIR_PATH
+#     fi
+# done
 
 echo "### Evaluation ###" 
 
@@ -50,10 +50,10 @@ for DIR_PATH in $PREDICTIONS_DIR/*
 do
     if [ -d "$DIR_PATH" ]
     then
-        python $HOME/noise-normalization/src/corrector/scorer.py -s $SOURCE_FILE -r $REFERENCE_FILE -o $DIR_PATH #-m $METRICS
+        python $HOME/noise-normalization/src/corrector/scorer.py -s $SOURCE_FILE -r $REFERENCE_FILE -o $DIR_PATH --aligned #-m $METRICS
     fi
 done
 
 echo "### Score plots ###" 
 
-python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS #-z
+python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS --zoom-out

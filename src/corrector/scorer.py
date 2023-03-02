@@ -25,8 +25,8 @@ if __name__ == "__main__":
         scores = {}
         scores["model_name"] = "LAI"
         scores["data_params"] = baseline_filename.split('.')[1:-1]
-        scores["metrics"] = utils.scorer(args.source_file, args.reference_file, prediction_file, metrics=args.metrics, aligned=args.aligned)
-        scores["stats"] = utils.stats(args.source_file, prediction_file, aligned=args.aligned)
+        scores["metrics"] = utils.scorer(args.source_file, args.reference_file, prediction_file, metrics=args.metrics, aligned=args.aligned, baseline=args.baseline)
+        scores["stats"] = utils.stats(args.source_file, prediction_file, aligned=args.aligned, baseline=args.baseline)
         print("scores", scores)
         with open(output_file, 'w') as f:
             json.dump(scores, f)
@@ -37,7 +37,7 @@ if __name__ == "__main__":
             output_file = os.path.join(args.output_dir, reference_stats_filename)
             stats = {}
             stats["data_params"] = reference_stats_filename.split('.')[1:-1]
-            stats["stats"] = utils.stats(args.source_file, args.reference_file)
+            stats["stats"] = utils.stats(args.source_file, args.reference_file, baseline=args.baseline)
             print("stats", stats)
             with open(output_file, 'w') as f:
                 json.dump(stats, f)
