@@ -22,7 +22,7 @@ export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_011j
 DATA_PARAMS="uncased aligned"
 
-for metric in "accuracy" "precision" "recall" "fscore" "err"
+for metric in "err" #"accuracy" "precision" "recall" "fscore" "err"
 do
-    python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -m $metric
+    python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -m $metric -l "fr"
 done

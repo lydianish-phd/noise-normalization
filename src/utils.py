@@ -33,6 +33,31 @@ def _colors(i):
 def _markers(i):
     return MARKERS[i%len(MARKERS)]
 
+
+def _metrics_names(m, lang="en"):
+    if lang == "fr":
+        if m == "precision":
+            return "précision"
+        if m == "recall":
+            return "rappel"
+        if m == "fscore":
+            return "f-mesure"
+        if m == "accuracy":
+            return "exactitude"
+        return m
+    else:
+        if m == "fscore":
+            return "f-score"
+        return m
+        
+
+def _metrics_labels(m, lang="en"):
+    if m == "sacrebleu":
+        return "BLEU"
+    else:
+        return _metrics_names(m, lang).upper()
+
+
 FIG_SIZE_HORIZ = (12, 6)
 FIG_SIZE_VERTIC = (10, 12)
 
@@ -82,7 +107,6 @@ DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
 NEW_WORD_MARKER = ". "
 NOISY_LABEL = 1
 INVALID_WORD_ID = - (512 + 1)
-
 
 #-----------------------------------------#
 #---------------- CLASSES ----------------#
@@ -589,7 +613,7 @@ def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
     plt.savefig(os.path.join(output_dir, "plot_scores_each_alpha.png"))
     plt.close('all')
 
-def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", zoom=False):
+def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", zoom=False, lang="en"):
     alphas = sorted(list(scores))
     models = list(scores[alphas[0]])
     models.remove(CorrectorModels.BART.name)
@@ -600,17 +624,17 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     y_baseline = baseline if not zoom else 0
     ax.axhline(y = y_baseline, color =_colors(0), linestyle = "dashed", label = "Identité")
     if metric == "sacrebleu":
-        ax.text(8.25, y_baseline + 0.1, "BLEU=" + "{:.2f}".format(baseline).replace('.', ','))
+        ax.text(8.25, y_baseline + 0.1, _metrics_labels(metric, lang) + "=" + "{:.2f}".format(baseline).replace('.', ','))
     if metric == "comet":
-        ax.text(8.25, y_baseline - 1.5, metric.upper() + "=" + "{:.2f}".format(baseline).replace('.', ','))
+        ax.text(8.25, y_baseline - 1.5, _metrics_labels(metric, lang) + "=" + "{:.2f}".format(baseline).replace('.', ','))
     if metric == "accuracy":
-        ax.text(3, y_baseline + 0.05, metric.upper() + "=" + "{:.2f}".format(baseline).replace('.', ','))
+        ax.text(3, y_baseline + 0.05, _metrics_labels(metric, lang) + "=" + "{:.2f}".format(baseline).replace('.', ','))
     elif metric:
-        ax.text(3, y_baseline + 0.1, metric.upper() + "=" + "{:.2f}".format(baseline).replace('.', ','))
+        ax.text(3, y_baseline + 0.2, _metrics_labels(metric, lang) + "=" + "{:.2f}".format(baseline).replace('.', ','))
     for k in range(1, len(models)):
         y_axis = [ scores[alpha][models[k]][metric] - (baseline if zoom else 0) for alpha in alphas ]
         ax.plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
-    ax.set(ylabel=metric + (" $\Delta$" if zoom else ""))
+    ax.set(ylabel=_metrics_names(metric, lang) + (" $\Delta$" if zoom else ""))
     ax.set(xlabel="alpha")
     if not zoom:
         ax.set(ylim=[0,100])
@@ -636,11 +660,11 @@ def plot_all_by_alpha(sources, hypotheses, output_dir):
     _plot_each_alpha(sources, hypotheses, output_dir)
     print("Figures saved in " + output_dir)
 
-def plot_scores_by_alpha(scores, data_params, output_dir, zoom=False, metric=""):
+def plot_scores_by_alpha(scores, data_params, output_dir, zoom=False, metric="", lang="en"):
     os.makedirs(output_dir, exist_ok=True)
     print("Plotting scores of each model by alpha...")
     if metric:
-        _plot_score_each_alpha(scores, data_params, output_dir, metric, zoom)
+        _plot_score_each_alpha(scores, data_params, output_dir, metric, zoom, lang)
     else:
         _plot_scores_each_alpha(scores, data_params, output_dir, zoom)
     print("Figures saved in " + output_dir) 
