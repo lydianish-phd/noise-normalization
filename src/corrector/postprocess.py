@@ -4,6 +4,7 @@ from fnmatch import fnmatch
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("-o", "--output-dir", dest="output_dir", help="path to directory where the prediction files are", type=str, default="/scratch/lnishimw/experiments/noise-normalization/corrector/draft_experiment")
+    parser.add_argument("-a", "--aligned", dest="aligned", help="the data is aligned (1-1, 1-n, n-1 normalization)", default=False, action="store_true")
     args = parser.parse_args()
 
     print("Working directory", args.output_dir)

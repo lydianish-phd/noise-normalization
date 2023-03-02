@@ -13,6 +13,7 @@ if __name__ == "__main__":
     parser.add("-k", "--topk", help="k number of top predictions to generate (default 5)", type=int, default=1)
     parser.add("-a", "--alphas", help="list of alpha parameters for adding edit distance scores to the model predictions (default 0.0), with --iterative, it's the list of alphas for each iteration", nargs="+", type=float, default=[ 0.0 ])
     parser.add("-v", "--verbose", help="enable verbose mode (prints predictions in the terminal)", default=False, action="store_true")
+    parser.add("-l", "--aligned", help="the data is aligned (1-1, 1-n, n-1 normalization)", default=False, action="store_true")
     args = parser.parse_args()
 
     if torch.cuda.is_available() and torch.cuda.device_count() >= 1:
@@ -23,7 +24,7 @@ if __name__ == "__main__":
     
     print("Initializing model...")
     model_name = utils.CorrectorModels[args.model_names[0]].value
-    model = utils.Corrector(model_name, topk=args.topk, verbose=args.verbose)
+    model = utils.Corrector(model_name, topk=args.topk, aligned=args.aligned, verbose=args.verbose)
     
     print("Preprocessing: masking and tokenizing inputs...")
     #dataset = dataset.select([0, 10, 20, 30, 40, 50]) # For testing
@@ -44,9 +45,9 @@ if __name__ == "__main__":
         print("Saving output sentences to file...")
         output_dir = os.path.join(args.output_dir, "alpha_" + str(alpha))
         os.makedirs(output_dir, exist_ok=True)
-        output_file_name = '.'.join([args.model_names[0]] + os.path.basename(args.input_file).split('.')[1:-1] + ["norm"])
+        output_file_name = '.'.join([args.model_names[0]] + os.path.basename(args.input_file).split('.')[1:-2] + ["aligned.norm.json"] if args.aligned else ["raw.norm"])
         output_file_path = os.path.join(output_dir, output_file_name)
-        utils.write_sentences(dataset, output_file_path)
+        utils.write_sentences(dataset, output_file_path, args.aligned)
         dataset.remove_columns(["predictions", "scores", "output_sentences", "top_output_sentence"])
     
     print("Files saved in", args.output_dir)

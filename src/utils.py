@@ -168,7 +168,7 @@ class Detector(Model):
 
 #--------------- Corrector class ---------------#
 class Corrector(Model):
-    def __init__(self, model_name, topk=5, alpha=0.0, verbose=False):
+    def __init__(self, model_name, topk=5, alpha=0.0, aligned=False, verbose=False):
         super().__init__(verbose=verbose)
         self.model_name = model_name
         if (model_name == CorrectorModels.BERTWEET.value):
@@ -178,6 +178,7 @@ class Corrector(Model):
         self.model = AutoModelForMaskedLM.from_pretrained(model_name)
         self._topk = topk
         self._alpha = alpha
+        self._aligned = aligned
     
     def __str__(self):
         return "Corrector object :" + "\n" + super().__str__()
@@ -198,6 +199,14 @@ class Corrector(Model):
     @alpha.setter
     def alpha(self, a):
         self._alpha = a
+    
+    @property
+    def aligned(self):
+        return self._aligned
+    
+    @aligned.setter
+    def aligned(self, a):
+        self._aligned = a
     
     #---------- Main functions ----------#
     def mask_and_tokenize(self, rows):
@@ -272,9 +281,15 @@ class Corrector(Model):
     
     def _decode_sentences(self, input_sentence, noise_indices, predictions, scores):
         if torch.LongTensor(noise_indices).nelement() != 0:
-            output_ids, output_noise_indices = self._masked_input_sentence(input_sentence, noise_indices)
-            output_ids[output_noise_indices] = predictions.flatten()
-            sentences = self.tokenizer.batch_decode(output_ids, skip_special_tokens=True)
+            if self.aligned:
+                words = input_sentence.split()
+                sentences = np.tile(words, (self.topk, 1))
+                for (i, j) in enumerate(noise_indices):
+                    sentences[:,j] = self.tokenizer.decode(predictions[i])
+            else:    
+                output_ids, output_noise_indices = self._masked_input_sentence(input_sentence, noise_indices)
+                output_ids[output_noise_indices] = predictions.flatten()
+                sentences = self.tokenizer.batch_decode(output_ids, skip_special_tokens=True)
             output_scores = torch.sum(scores, dim=0)
             return {
                 "output_sentences":  sentences,
@@ -282,7 +297,7 @@ class Corrector(Model):
             }
         else:
             return {
-                "output_sentences": [],
+                "output_sentences": np.array([[]], dtype=str) if self.aligned else [],
                 "output_scores": []
             }
 
@@ -300,7 +315,7 @@ class Corrector(Model):
         if output_sentences:
             top_output_sentence = output_sentences[0] # TO DO
         else:
-            top_output_sentence = input_sentence
+            top_output_sentence = input_sentence if not self.aligned else input_sentence.split()
         return {
             "top_output_sentence": top_output_sentence
         }
@@ -642,10 +657,13 @@ def write_all(hypotheses, alpha, data_params, output_dir):
     _write_each(hypotheses[str(alpha)], data_params, output_dir)
     print("Files saved in " + output_dir)
 
-def write_sentences(dataset, file_path):
-    with open(file_path, "w") as f:
-        for rows in dataset:
-            f.write(rows["top_output_sentence"] + "\n")
+def write_sentences(dataset, file_path, aligned=False):
+    if aligned:
+        dataset.to_json(file_path, orient='records')
+    else:
+        with open(file_path, "w") as f:
+            for rows in dataset:
+                f.write(rows["top_output_sentence"] + "\n")
 
 def generate(alpha, models, sources, hypotheses):
     for model in models:
@@ -685,10 +703,11 @@ def scorer(source_file, reference_file, prediction_file, metrics=[], aligned=Fal
         data[["TN", "TP", "FN", "FP"]] = data[["sources", "references", "predictions"]].apply(lambda x: _confustion_matrix_by_row(*x), axis=1)
         confustion_matrix = data[["TN", "TP", "FN", "FP"]].sum()
         
-        if "accuracy" in metrics:
-            scores["accuracy"] = (confustion_matrix["TP"] + confustion_matrix["TN"]) / confustion_matrix.sum() * 100
-        if "err" in metrics:
-            scores["err"] = (confustion_matrix["TP"] - confustion_matrix["FP"]) / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
+        scores["accuracy"] = (confustion_matrix["TP"] + confustion_matrix["TN"]) / confustion_matrix.sum() * 100
+        scores["err"] = (confustion_matrix["TP"] - confustion_matrix["FP"]) / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
+        scores["precision"] = confustion_matrix["TP"] / (confustion_matrix["TP"] + confustion_matrix["FP"]) * 100
+        scores["recall"] = confustion_matrix["TP"] / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
+        scores["fscore"] = 2 * scores["precision"] * scores["recall"] / (scores["precision"] + scores["recall"])
         
     # Metrics applied directly to the predictions
     else:
