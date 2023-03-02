@@ -702,7 +702,7 @@ def generate(alpha, models, sources, hypotheses):
 def _confustion_matrix_by_row(src, ref, pred):
     '''
     example src: [ 'Jst', 'read', 'a', 'tweet', 'lol', 'and', 'l', 'o', 'v', 'e', 'it' ]
-    example pred: [ 'just', 'read', 'a', 'tweet', 'laughing out loud', 'and', 'love', '', '', '', 'it' ]
+    example ref: [ 'just', 'read', 'a', 'tweet', 'laughing out loud', 'and', 'love', '', '', '', 'it' ]
     '''
     tn = tp = fn = fp = 0
     for (s, r, p) in zip(src, ref, pred):
@@ -710,6 +710,25 @@ def _confustion_matrix_by_row(src, ref, pred):
         fp += (s == r) and (r != p)
         fn += (s != r) and (r != p)
         tp += (s != r) and (r == p)
+    return pd.Series({
+        "TN": tn,
+        "TP": tp,
+        "FN": fn,
+        "FP": fp
+    })
+
+def _binary_confustion_matrix_by_row(ref, pred):
+    '''
+    example: "see u 2morrow"
+    example src labels: [ 0, O, 1 ]
+    example ref labels: [ 0, 1, 1 ]
+    '''
+    tn = tp = fn = fp = 0
+    for (r, p) in zip(ref, pred):
+        tn += (not p and not r)
+        fp += (p and not r)
+        fn += (not p and r)
+        tp += (p and r)
     return pd.Series({
         "TN": tn,
         "TP": tp,
