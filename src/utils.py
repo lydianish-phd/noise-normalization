@@ -312,7 +312,7 @@ class Corrector(Model):
         return output_ids, output_noise_indices
     
     def _top_output_sentence(self, input_sentence, output_sentences):
-        if output_sentences:
+        if output_sentences and output_sentences[0]:
             top_output_sentence = output_sentences[0] # TO DO
         else:
             top_output_sentence = input_sentence if not self.aligned else input_sentence.split()
@@ -694,20 +694,20 @@ def scorer(source_file, reference_file, prediction_file, metrics=[], aligned=Fal
     
     # Metrics applied to aligned predictions
     if aligned:
-        sources = pd.read_json(source_file).set_index("index").rename(columns={"data": "sources"})
-        references = pd.read_json(reference_file).set_index("index").rename(columns={"data": "references"})
-        predictions = pd.read_json(prediction_file).set_index("index").rename(columns={"data": "predictions"})
+        sources = pd.read_json(source_file)[["data"]].rename(columns={"data": "sources"})
+        references = pd.read_json(reference_file)[["data"]].rename(columns={"data": "references"})
+        predictions = load_dataset("json", data_files=prediction_file)["train"].to_pandas()[["top_output_sentence"]].rename(columns={"top_output_sentence": "predictions"})
         data = pd.concat([sources, references, predictions], axis=1)
         
-        data[["TN", "TP", "FN", "FP"]] = pd.DataFrame(columns=["TN", "TP", "FN", "FP"], index=data.index.copy(), dtype='Int64').fillna(0)
+        data[["TN", "TP", "FN", "FP"]] = pd.DataFrame(columns=["TN", "TP", "FN", "FP"], dtype='Int64').fillna(0)
         data[["TN", "TP", "FN", "FP"]] = data[["sources", "references", "predictions"]].apply(lambda x: _confustion_matrix_by_row(*x), axis=1)
         confustion_matrix = data[["TN", "TP", "FN", "FP"]].sum()
         
         scores["accuracy"] = (confustion_matrix["TP"] + confustion_matrix["TN"]) / confustion_matrix.sum() * 100
-        scores["err"] = (confustion_matrix["TP"] - confustion_matrix["FP"]) / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
         scores["precision"] = confustion_matrix["TP"] / (confustion_matrix["TP"] + confustion_matrix["FP"]) * 100
         scores["recall"] = confustion_matrix["TP"] / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
         scores["fscore"] = 2 * scores["precision"] * scores["recall"] / (scores["precision"] + scores["recall"])
+        scores["err"] = (confustion_matrix["TP"] - confustion_matrix["FP"]) / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
         
     # Metrics applied directly to the predictions
     else:
@@ -763,10 +763,10 @@ def stats(source_file, prediction_file, aligned=True):
 
     if aligned:
         sources = pd.read_json(source_file).set_index("index").rename(columns={"data": "sources"})
-        predictions = pd.read_json(prediction_file).set_index("index").rename(columns={"data": "predictions"})
+        predictions = load_dataset("json", data_files=prediction_file)["train"].to_pandas()[["top_output_sentence"]].rename(columns={"top_output_sentence": "predictions"})
         data = pd.concat([sources, predictions], axis=1)
 
-        data[["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"]] = pd.DataFrame(columns=["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"], index=data.index.copy(), dtype='Int64').fillna(0)
+        data[["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"]] = pd.DataFrame(columns=["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"], dtype='Int64').fillna(0)
         data[["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"]] = data[["sources", "predictions"]].apply(lambda x: _number_of_norms_by_row(*x), axis=1)
         number_of_norms = data[["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"]].sum()
         total = number_of_norms.sum()
