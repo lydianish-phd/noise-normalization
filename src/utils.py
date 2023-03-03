@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
+import locale
 import seaborn as sns
 from transformers import AutoModelForTokenClassification, AutoModelForMaskedLM, AutoTokenizer
 from datasets import load_dataset
@@ -34,8 +35,8 @@ def _markers(i):
     return MARKERS[i%len(MARKERS)]
 
 
-def _metrics_names(m, lang="en"):
-    if lang == "fr":
+def _metrics_names(m, lang="en_US"):
+    if lang == "fr_FR":
         if m == "precision":
             return "précision"
         if m == "recall":
@@ -51,11 +52,17 @@ def _metrics_names(m, lang="en"):
         return m
         
 
-def _metrics_labels(m, lang="en"):
+def _metrics_labels(m, lang="en_US"):
     if m == "sacrebleu":
         return "BLEU"
     else:
         return _metrics_names(m, lang).upper()
+
+def _format_float(x, lang="en_US"):
+    output = "{:.2f}".format(x)
+    if lang == "fr_FR":
+        return output.replace('.', ',')
+    return output
 
 
 FIG_SIZE_HORIZ = (12, 6)
@@ -598,7 +605,7 @@ def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
         baseline = scores[alphas[0]][models[0]][metrics[i]]
         y_baseline = baseline if not zoom else 0
         axs[i,0].axhline(y = y_baseline, color =_colors(0), linestyle = "dashed", label = "Identité")
-        axs[i,0].annotate(metrics[i].upper() + "=" + "{:.2f}".format(baseline), (alphas[-1], y_baseline))
+        axs[i,0].annotate(metrics[i].upper() + "=" + _format_float(baseline), (alphas[-1], y_baseline))
         for k in range(1, len(models)):
             y_axis = [ scores[alpha][models[k]][metrics[i]] - (baseline if zoom else 0) for alpha in alphas ]
             axs[i,0].plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
@@ -613,29 +620,34 @@ def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
     plt.savefig(os.path.join(output_dir, "plot_scores_each_alpha.png"))
     plt.close('all')
 
-def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", zoom=False, lang="en"):
+def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", zoom=False, lang="en_US"):
     alphas = sorted(list(scores))
     models = list(scores[alphas[0]])
+    models = models[:1] + sorted(models[1:])
     models.remove(CorrectorModels.BART.name)
     models.remove(CorrectorModels.SPANBERT.name)
+    locale.setlocale(locale.LC_NUMERIC, lang)
+    plt.rcdefaults()
+    plt.rcParams['axes.formatter.use_locale'] = True
     plt.clf()
     fig, ax = plt.subplots()
     baseline = scores[alphas[0]][models[0]][metric]
     y_baseline = baseline if not zoom else 0
     ax.axhline(y = y_baseline, color =_colors(0), linestyle = "dashed", label = "Identité")
     if metric == "sacrebleu":
-        ax.text(8.25, y_baseline + 0.1, _metrics_labels(metric, lang) + "=" + "{:.2f}".format(baseline).replace('.', ','))
-    if metric == "comet":
-        ax.text(8.25, y_baseline - 1.5, _metrics_labels(metric, lang) + "=" + "{:.2f}".format(baseline).replace('.', ','))
-    if metric == "accuracy":
-        ax.text(3, y_baseline + 0.05, _metrics_labels(metric, lang) + "=" + "{:.2f}".format(baseline).replace('.', ','))
+        ax.text(8.25, y_baseline + 0.1, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
+    elif metric == "comet":
+        ax.text(8.25, y_baseline - 1.5, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
+    elif metric == "accuracy":
+        ax.text(3, y_baseline + 0.05, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
     elif metric:
-        ax.text(3, y_baseline + 0.2, _metrics_labels(metric, lang) + "=" + "{:.2f}".format(baseline).replace('.', ','))
+        ax.text(3, y_baseline + 0.2, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
     for k in range(1, len(models)):
         y_axis = [ scores[alpha][models[k]][metric] - (baseline if zoom else 0) for alpha in alphas ]
         ax.plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
     ax.set(ylabel=_metrics_names(metric, lang) + (" $\Delta$" if zoom else ""))
     ax.set(xlabel="alpha")
+    ax.set_xticks(alphas, [ alpha.replace('.', ',') for alpha in alphas])
     if not zoom:
         ax.set(ylim=[0,100])
     else:
@@ -660,7 +672,7 @@ def plot_all_by_alpha(sources, hypotheses, output_dir):
     _plot_each_alpha(sources, hypotheses, output_dir)
     print("Figures saved in " + output_dir)
 
-def plot_scores_by_alpha(scores, data_params, output_dir, zoom=False, metric="", lang="en"):
+def plot_scores_by_alpha(scores, data_params, output_dir, zoom=False, metric="", lang="en_US"):
     os.makedirs(output_dir, exist_ok=True)
     print("Plotting scores of each model by alpha...")
     if metric:
