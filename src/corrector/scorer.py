@@ -6,10 +6,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("-s", "--src", dest="source_file", help="path to source file", type=str, default="/scratch/lnishimw/datasets/lexnorm2015/test/test.uncased.raw.src")
     parser.add_argument("-r", "--ref", dest="reference_file", help="path to reference file", type=str, default="/scratch/lnishimw/datasets/lexnorm2015/test/test.uncased.raw.ref")
+    parser.add_argument("-l", "--labels", dest="gold_labels_file", help="path to gold noise labels file", type=str, default="/scratch/lnishimw/datasets/lexnorm2015/test/test.uncased.aligned.bin-labels.src.json")
     parser.add_argument("-o", "--output-dir", dest="output_dir", help="path to directory to save scores (where the prediction files are)", type=str, default="/scratch/lnishimw/experiments/noise-normalization/corrector/draft_experiment")
     parser.add_argument("-a", "--aligned", dest="aligned", help="the data is aligned (1-1, 1-n, n-1 normalization)", default=False, action="store_true")
     parser.add_argument("-b", "--baseline", dest="baseline", help="generate leave-as-is baseline scores", default=False, action="store_true")
     parser.add_argument("-m", "--metrics", dest="metrics", help="space-separated list of metric names (sacrebleu, comet, ter, wer)", nargs="+", type=str, default=["sacrebleu", "comet"])
+
     args = parser.parse_args()
 
     os.makedirs(args.output_dir, exist_ok=True)
@@ -53,6 +55,7 @@ if __name__ == "__main__":
                     scores["model_name"] = filename_split[0]
                     scores["data_params"] = filename_split[1:-2]
                     scores["metrics"] = utils.scorer(args.source_file, args.reference_file, prediction_file, metrics=args.metrics, aligned=args.aligned)
+                    scores["detector_metrics"] = utils.detector_metrics(args.gold_labels_file, prediction_file)
                     scores["stats"] = utils.stats(args.source_file, prediction_file, aligned=args.aligned)
                     all_scores.append(scores)
             print("scores", all_scores)

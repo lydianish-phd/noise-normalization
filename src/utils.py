@@ -635,9 +635,9 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     y_baseline = baseline if not zoom else 0
     ax.axhline(y = y_baseline, color =_colors(0), linestyle = "dashed", label = "Identité")
     if metric == "sacrebleu":
-        ax.text(8.25, y_baseline + 0.1, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
+        ax.text(8.25, y_baseline + 0.025, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
     elif metric == "comet":
-        ax.text(8.25, y_baseline - 1.5, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
+        ax.text(8.25, y_baseline + 0.2, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
     elif metric == "accuracy":
         ax.text(3, y_baseline + 0.05, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
     elif metric:
@@ -729,23 +729,11 @@ def _confustion_matrix_by_row(src, ref, pred):
         "FP": fp
     })
 
-def _binary_confustion_matrix_by_row(ref, pred):
-    '''
-    example: "see u 2morrow"
-    example src labels: [ 0, O, 1 ]
-    example ref labels: [ 0, 1, 1 ]
-    '''
-    tn = tp = fn = fp = 0
-    for (r, p) in zip(ref, pred):
-        tn += (not p and not r)
-        fp += (p and not r)
-        fn += (not p and r)
-        tp += (p and r)
+def _whitespace_join_by_row(src, ref, pred):
     return pd.Series({
-        "TN": tn,
-        "TP": tp,
-        "FN": fn,
-        "FP": fp
+        "joined_sources": ' '.join(src),
+        "joined_references": ' '.join(ref),
+        "joined_predictions": ' '.join(pred),
     })
 
 def scorer(source_file, reference_file, prediction_file, metrics=[], aligned=False, baseline=False):
@@ -774,6 +762,12 @@ def scorer(source_file, reference_file, prediction_file, metrics=[], aligned=Fal
         scores["fscore"] = np.nan_to_num(scores["fscore"])
         scores["err"] = (confustion_matrix["TP"] - confustion_matrix["FP"]) / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
         
+        data[["joined_sources", "joined_references", "joined_predictions"]] = data[["sources", "references", "predictions"]].apply(lambda x: _whitespace_join_by_row(*x), axis=1)
+        sacrebleu = evaluate.load("sacrebleu")
+        scores["sacrebleu"] = sacrebleu.compute(predictions=data["joined_predictions"], references=data["joined_references"])["score"]
+        comet = evaluate.load("comet")
+        scores["comet"] = comet.compute(predictions=data["joined_predictions"], references=data["joined_references"], sources=data["joined_sources"])["mean_score"] * 100
+
     # Metrics applied directly to the predictions
     else:
         data = load_dataset('text', data_files={ "sources": source_file, "predictions": prediction_file, "references": reference_file })
@@ -852,6 +846,44 @@ def stats(source_file, prediction_file, aligned=True, baseline=False):
         stats["normed_n_1_all"] = number_of_norms["NB_N_1"] / total * 100
             
     return stats
+
+#--------------- Detector Metrics functions ---------------#
+def _binary_confustion_matrix_by_row(ref, pred):
+    '''
+    example: "see u 2morrow"
+    example src labels: [ 0, O, 1 ]
+    example ref labels: [ 0, 1, 1 ]
+    '''
+    tn = tp = fn = fp = 0
+    for (r, p) in zip(ref, pred):
+        tn += (not p and not r)
+        fp += (p and not r)
+        fn += (not p and r)
+        tp += (p and r)
+    return pd.Series({
+        "TN": tn,
+        "TP": tp,
+        "FN": fn,
+        "FP": fp
+    })
+
+def detector_metrics(gold_labels_file, prediction_file):
+    gold_labels = load_dataset("json", data_files=gold_labels_file)["train"].to_pandas()[["labels"]].rename(columns={"labels": "gold_labels"})
+    prediction_labels = load_dataset("json", data_files=prediction_file)["train"].to_pandas()[["noise_labels"]].rename(columns={"noise_labels": "prediction_labels"})
+
+    labels = pd.concat([gold_labels, prediction_labels], axis=1)
+    labels[["TN", "TP", "FN", "FP"]] = pd.DataFrame(columns=["TN", "TP", "FN", "FP"], dtype='Int64').fillna(0)
+    labels[["TN", "TP", "FN", "FP"]] = labels[["gold_labels", "prediction_labels"]].apply(lambda x: _binary_confustion_matrix_by_row(*x), axis=1)
+    labels_confustion_matrix = labels[["TN", "TP", "FN", "FP"]].sum()
+    
+    label_scores = {}
+    label_scores["accuracy"] = (labels_confustion_matrix["TP"] + labels_confustion_matrix["TN"]) / labels_confustion_matrix.sum() * 100
+    label_scores["precision"] = labels_confustion_matrix["TP"] / (labels_confustion_matrix["TP"] + labels_confustion_matrix["FP"]) * 100
+    label_scores["recall"] = labels_confustion_matrix["TP"] / (labels_confustion_matrix["TP"] + labels_confustion_matrix["FN"]) * 100
+    label_scores["fscore"] = 2 * label_scores["precision"] * label_scores["recall"] / (label_scores["precision"] + label_scores["recall"])
+
+    return label_scores
+
 
 #--------------- Alignment functions ---------------#
 
