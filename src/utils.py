@@ -624,8 +624,8 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     alphas = sorted(list(scores))
     models = list(scores[alphas[0]])
     models = models[:1] + sorted(models[1:])
-    models.remove(CorrectorModels.BART.name)
-    models.remove(CorrectorModels.SPANBERT.name)
+    #models.remove(CorrectorModels.BART.name)
+    #models.remove(CorrectorModels.SPANBERT.name)
     locale.setlocale(locale.LC_NUMERIC, lang)
     plt.rcdefaults()
     plt.rcParams['axes.formatter.use_locale'] = True
@@ -645,7 +645,7 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     for k in range(1, len(models)):
         y_axis = [ scores[alpha][models[k]][metric] - (baseline if zoom else 0) for alpha in alphas ]
         ax.plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
-    ax.set(ylabel=_metrics_names(metric, lang) + (" $\Delta$" if zoom else ""))
+    ax.set(ylabel=_metrics_names(metric, lang)) # + (" $\Delta$" if zoom else ""))
     ax.set(xlabel="alpha")
     ax.set_xticks(alphas, [ alpha.replace('.', ',') for alpha in alphas])
     if not zoom:
@@ -765,7 +765,7 @@ def scorer(source_file, reference_file, prediction_file, metrics=[], aligned=Fal
         data[["joined_sources", "joined_references", "joined_predictions"]] = data[["sources", "references", "predictions"]].apply(lambda x: _whitespace_join_by_row(*x), axis=1)
         sacrebleu = evaluate.load("sacrebleu")
         scores["sacrebleu"] = sacrebleu.compute(predictions=data["joined_predictions"], references=data["joined_references"])["score"]
-        comet = evaluate.load("comet")
+        comet = evaluate.load("comet", cache_dir=None)
         scores["comet"] = comet.compute(predictions=data["joined_predictions"], references=data["joined_references"], sources=data["joined_sources"])["mean_score"] * 100
 
     # Metrics applied directly to the predictions
