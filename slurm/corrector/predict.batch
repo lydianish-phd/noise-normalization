@@ -41,7 +41,7 @@ export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
 echo "### Normalizing detected noisy words ###"
 
-EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/corrector/experiment_019c
+EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/corrector/experiment_019d
 CONFIG_FILE=$EXPERIMENT_PATH/predict-config.yaml
 
 python $HOME/noise-normalization/src/corrector/predict.py -c $CONFIG_FILE -m "${model[$SLURM_ARRAY_TASK_ID]}"

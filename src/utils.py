@@ -290,7 +290,7 @@ class Corrector(Model):
             token_predictions = self._model_probas(input_ids)
             mask_token_predictions = token_predictions[input_noise_indices]
             edit_distance_scores = self._edit_distance_scores(noise_words)
-            prediction_scores = torch.log((1-self.alpha) * mask_token_predictions + self.alpha * edit_distance_scores)
+            prediction_scores = (1-self.alpha) * mask_token_predictions + self.alpha * edit_distance_scores
             top_k_predictions = torch.topk(prediction_scores, self.topk, dim=-1)
             return { 
                 "predictions" : top_k_predictions.indices,
@@ -321,7 +321,7 @@ class Corrector(Model):
                 output_ids, output_noise_indices = self._masked_input_sentence(input_sentence, noise_indices)
                 output_ids[output_noise_indices] = predictions.flatten()
                 sentences = self.tokenizer.batch_decode(output_ids, skip_special_tokens=True)
-            output_scores = torch.sum(scores, dim=0)
+            output_scores = torch.prod(scores, dim=0)
             return {
                 "output_sentences":  sentences,
                 "output_scores": output_scores
@@ -645,7 +645,7 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     for k in range(1, len(models)):
         y_axis = [ scores[alpha][models[k]][metric] - (baseline if zoom else 0) for alpha in alphas ]
         ax.plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
-    ax.set(ylabel=_metrics_names(metric, lang)) # + (" $\Delta$" if zoom else ""))
+    ax.set(ylabel=_metrics_names(metric, lang) + (" $\Delta$" if zoom else ""))
     ax.set(xlabel="alpha")
     ax.set_xticks(alphas, [ alpha.replace('.', ',') for alpha in alphas])
     if not zoom:

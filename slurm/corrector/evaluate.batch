@@ -26,7 +26,7 @@ SCRIPTS_PATH=$HOME/noise-normalization/src/
 export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
 INPUT_DIR=$DATASETS/lexnorm2015
-OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_019c
+OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_019d
 PREDICTIONS_DIR=$OUTPUT_DIR/predictions
 DATA_PARAMS="uncased aligned"
 DATA_PARAMS_EXT=$(echo $DATA_PARAMS | sed "s/ /./g") # uncased.raw
