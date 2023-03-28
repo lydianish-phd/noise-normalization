@@ -51,8 +51,7 @@ from transformers.trainer_utils import get_last_checkpoint
 from transformers.utils import check_min_version
 from transformers.utils.versions import require_version
 
-from chainer_edit_distance import soft_edit_distance
-from torch.nn import CrossEntropyLoss
+from chainer_edit_distance import EditDistance
 import torch
 
 # Will error if the minimal version of Transformers is not installed. Remove at your own risks.
@@ -517,25 +516,16 @@ def main():
 
         def compute_loss(self, model, inputs, return_outputs=False):
             outputs = model(**inputs)
-            labels = inputs["labels"]
-            logits = outputs["logits"]
-            # select masked tokens
-            mask = labels != -100
-            labels = labels[mask]
-            preds = logits.argmax(dim=-1)
-            preds = preds[mask]
-            # detokenize preds and labels
-            labels_detok = self.tokenizer.batch_decode(labels)
-            preds_detok = self.tokenizer.batch_decode(preds)
-            # custom loss
+            # cross-entropy loss
             xe_loss = outputs["loss"]
-            sed_loss = soft_edit_distance(preds_detok, labels_detok, 4)
+            # custom loss
+            sed = EditDistance()
+            sed_loss = sed.apply(inputs, outputs, tokenizer)
             alpha = 0.4
             custom_loss = (1-alpha) * xe_loss + alpha * sed_loss
             if torch.isnan(sed_loss):
                 print("xe_loss", xe_loss, "sed_loss", sed_loss)
                 print("source", self.tokenizer.batch_decode(inputs["input_ids"], skip_special_tokens=True))
-                print("labels_detok", labels_detok, "preds_detok", preds_detok)
             return (custom_loss, outputs) if return_outputs else custom_loss
 
 

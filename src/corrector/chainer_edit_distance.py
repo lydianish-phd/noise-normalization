@@ -229,11 +229,14 @@ _backward_kernel = cuda.elementwise(
 
 class EditDistance(torch.autograd.Function):
     @staticmethod
-    def forward(ctx, inputs, temp):
-        #pdb.set_trace()
+    def forward(ctx, inputs, outputs, tokenizer, temp=4, mask_label=-100):
+        torch_x1, torch_x2 = one_hot_encoding(inputs, outputs, tokenizer, mask_label)
+                
         ctx.inputs = inputs
+        ctx.torch_x1 = torch_x1
+        ctx.torch_x2 = torch_x2
         ctx.temp = temp
-        torch_x1, torch_x2, targets, predictions = inputs
+
         x1 = cupy.ascontiguousarray(cupy.fromDlpack(to_dlpack(torch_x1.detach())))
         x2 = cupy.ascontiguousarray(cupy.fromDlpack(to_dlpack(torch_x2.detach())))
 
@@ -242,35 +245,23 @@ class EditDistance(torch.autograd.Function):
         alpha = cupy.zeros((x1.shape[0], x1.shape[2] + 1, x1.shape[2] + 1), dtype=np.float32)
         beta = cupy.zeros((x1.shape[0], x1.shape[2] + 1, x1.shape[2] + 1), dtype=np.float32)
         _forward_kernel(x1, x2, l1, l2, x1.shape[2], x1.shape[1], temp, alpha, beta, size=len(x1))
-        #breakpoint()
         alpha = alpha[list(range(len(l1))), l1, l2]
         beta = beta[list(range(len(l1))), l1, l2]
-        if beta == 0:
-            print("targets d", targets)
-            print("predictions d", predictions)
         d = alpha / beta
 
         alpha = cupy.zeros((x1.shape[0], x1.shape[2] + 1, x1.shape[2] + 1), dtype=np.float32)
         beta = cupy.zeros((x1.shape[0], x1.shape[2] + 1, x1.shape[2] + 1), dtype=np.float32)
         _forward_kernel(x1, x1, l1, l1, x1.shape[2], x1.shape[1], temp, alpha, beta, size=len(x1))
-        #breakpoint()
         alpha = alpha[list(range(len(l1))), l1, l1]
         beta = beta[list(range(len(l1))), l1, l1]
-        if beta == 0:
-            print("targets d11", targets)
-            print("predictions d11", predictions)
         d11 = alpha / beta
 
         alpha = cupy.zeros((x1.shape[0], x1.shape[2] + 1, x1.shape[2] + 1), dtype=np.float32)
         beta = cupy.zeros((x1.shape[0], x1.shape[2] + 1, x1.shape[2] + 1), dtype=np.float32)
         _forward_kernel(x2, x2, l2, l2, x1.shape[2], x1.shape[1], temp, alpha, beta, size=len(x1))
-        #breakpoint()
         alpha = alpha[list(range(len(l1))), l2, l2]
         beta = beta[list(range(len(l1))), l2, l2]
         d22 = alpha / beta
-        if beta == 0:
-            print("targets d22", targets)
-            print("predictions d22", predictions)
         res = d - 0.5 * (d11 + d22)
         torch_res = from_dlpack(res.toDlpack())
         ctx.save_for_backward(torch_res)
@@ -278,7 +269,9 @@ class EditDistance(torch.autograd.Function):
 
     @staticmethod
     def backward(ctx, grad_output):
-        torch_x1, torch_x2 = ctx.inputs
+        print("...........SED backward function called...........")
+        torch_x1 = ctx.torch_x1
+        torch_x2 = ctx.torch_x2
         temp = ctx.temp
         torch_g, _ = grad_output
 
@@ -350,6 +343,25 @@ def _soft_edit_distance(prediction, target, temp=4):
     return EditDistance.apply((target_enc, output_enc, target, prediction), temp)
 
 # Main functions
+def one_hot_encoding(inputs, outputs, tokenizer, mask_label):
+    labels = inputs["labels"]
+    logits = outputs["logits"]
+    # select masked tokens
+    mask = labels != mask_label
+    labels = labels[mask]
+    preds = logits.argmax(dim=-1)
+    preds = preds[mask]
+    # detokenize preds and labels
+    target = tokenizer.batch_decode(labels)
+    prediction = tokenizer.batch_decode(preds)
+    # one-hot encoding
+    max_length = max(len(target), len(prediction))
+    alphabet = set(prediction + target)
+    alphabet_dict = dict(zip(alphabet, range(len(alphabet))))
+    torch_x1 = torch.from_numpy(_one_hot_encoding([target], alphabet_dict, max_length)).cuda()
+    torch_x2 = torch.from_numpy(_one_hot_encoding([prediction], alphabet_dict, max_length)).cuda()
+    return torch_x1, torch_x2
+
 
 def soft_edit_distance(predictions, targets, temp=4):
     if not predictions or not targets:
