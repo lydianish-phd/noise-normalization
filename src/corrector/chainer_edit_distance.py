@@ -352,8 +352,8 @@ def one_hot_encoding(inputs, outputs, tokenizer, mask_label):
     preds = logits.argmax(dim=-1)
     preds = preds[mask]
     # detokenize preds and labels
-    target = tokenizer.batch_decode(labels)
-    prediction = tokenizer.batch_decode(preds)
+    target = tokenizer.batch_decode(labels, skip_special_tokens=True)
+    prediction = tokenizer.batch_decode(preds, skip_special_tokens=True)
     # one-hot encoding
     max_length = max(len(target), len(prediction))
     alphabet = set(prediction + target)
