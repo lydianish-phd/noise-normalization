@@ -20,6 +20,7 @@ Here is the full list of checkpoints on the hub that can be fine-tuned by this s
 https://huggingface.co/models?filter=fill-mask
 """
 # You can also adapt this script on your own masked language modeling task. Pointers for this are left as comments.
+import pdb
 
 import logging
 import math
@@ -515,17 +516,20 @@ def main():
             super().__init__(*args, **kwargs)
 
         def compute_loss(self, model, inputs, return_outputs=False):
+            #pdb.set_trace()
             outputs = model(**inputs)
             # cross-entropy loss
             xe_loss = outputs["loss"]
             # custom loss
             sed = EditDistance()
-            sed_loss = sed.apply(inputs, outputs, tokenizer)
+            sed_loss = sed.apply(inputs, outputs, tokenizer).mean()
             alpha = 0.4
             custom_loss = (1-alpha) * xe_loss + alpha * sed_loss
             if torch.isnan(sed_loss):
+                #pdb.set_trace()
                 print("xe_loss", xe_loss, "sed_loss", sed_loss)
                 print("source", self.tokenizer.batch_decode(inputs["input_ids"], skip_special_tokens=True))
+                print("labels", inputs["labels"])
             return (custom_loss, outputs) if return_outputs else custom_loss
 
 

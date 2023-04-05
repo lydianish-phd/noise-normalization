@@ -27,7 +27,7 @@ import os
 import sys
 from dataclasses import dataclass, field
 from itertools import chain
-from typing import Optional
+from typing import Dict, List, Optional
 
 import datasets
 from datasets import load_dataset
@@ -46,6 +46,7 @@ from transformers import (
     TrainingArguments,
     is_torch_tpu_available,
     set_seed,
+    BatchEncoding
 )
 from transformers.trainer_utils import get_last_checkpoint
 from transformers.utils import check_min_version
@@ -54,6 +55,9 @@ from transformers.utils.versions import require_version
 from chainer_edit_distance import soft_edit_distance
 from torch.nn import CrossEntropyLoss
 import torch
+import numpy as np
+from transformers.models.bart.modeling_bart import shift_tokens_right
+
 
 # Will error if the minimal version of Transformers is not installed. Remove at your own risks.
 check_min_version("4.18.0.dev0")
@@ -159,7 +163,7 @@ class DataTrainingArguments:
         default=None,
         metadata={"help": "The number of processes to use for the preprocessing."},
     )
-    mlm_probability: float = field(
+    mask_ratio: float = field(
         default=0.15, metadata={"help": "Ratio of tokens to mask for masked language modeling loss"}
     )
     permute_sentence_ratio: float = field(
@@ -682,7 +686,11 @@ def main():
     pad_to_multiple_of_8 = data_args.line_by_line and training_args.fp16 and not data_args.pad_to_max_length
     data_collator = DataCollatorForBartDenoisingLM(
         tokenizer=tokenizer,
-        mlm_probability=data_args.mlm_probability,
+        decoder_start_token_id=0,
+        mask_ratio=data_args.mask_ratio,
+        poisson_lambda=data_args.poisson_lambda,
+        permute_sentence_ratio=data_args.permute_sentence_ratio,
+        mask_ratio=data_args.mask_ratio,
         pad_to_multiple_of=8 if pad_to_multiple_of_8 else None,
     )
 
@@ -715,7 +723,7 @@ def main():
             return (custom_loss, outputs) if return_outputs else custom_loss
 
 
-    trainer = CustomTrainer(
+    trainer = Trainer(
         model=model,
         args=training_args,
         train_dataset=train_dataset if training_args.do_train else None,

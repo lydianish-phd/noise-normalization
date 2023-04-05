@@ -229,8 +229,8 @@ _backward_kernel = cuda.elementwise(
 
 class EditDistance(torch.autograd.Function):
     @staticmethod
-    def forward(ctx, inputs, outputs, tokenizer, temp=4, mask_label=-100):
-        torch_x1, torch_x2 = one_hot_encoding(inputs, outputs, tokenizer, mask_label)
+    def forward(ctx, inputs, outputs, tokenizer, temp=4, ignore_token_label=-100):
+        torch_x1, torch_x2 = one_hot_encoding(inputs, outputs, tokenizer, ignore_token_label)
                 
         ctx.inputs = inputs
         ctx.torch_x1 = torch_x1
@@ -326,6 +326,7 @@ def _one_hot_encoding(X, alphabet_dict, max_seq_length, smooth=1.):
         for j, c in enumerate(seq):
             out[i, alphabet_dict[c], j] = smooth
         out[i, :, l:] = 0
+    #pdb.set_trace()
     return out
 
 def _soft_edit_distance(prediction, target, temp=4):
@@ -343,23 +344,32 @@ def _soft_edit_distance(prediction, target, temp=4):
     return EditDistance.apply((target_enc, output_enc, target, prediction), temp)
 
 # Main functions
-def one_hot_encoding(inputs, outputs, tokenizer, mask_label):
+def one_hot_encoding(inputs, outputs, tokenizer, ignore_token_label):
     labels = inputs["labels"]
     logits = outputs["logits"]
     # select masked tokens
-    mask = labels != mask_label
-    labels = labels[mask]
+    mask = labels != ignore_token_label
+    try:
+        labels = labels[mask]
+    except:
+        pdb.set_trace()
     preds = logits.argmax(dim=-1)
     preds = preds[mask]
     # detokenize preds and labels
-    target = tokenizer.batch_decode(labels, skip_special_tokens=True)
-    prediction = tokenizer.batch_decode(preds, skip_special_tokens=True)
+    if labels.nelement() != 0:
+        target = tokenizer.batch_decode(labels, skip_special_tokens=True) 
+    else:
+        target = [""]
+    if preds.nelement() != 0:
+        prediction = tokenizer.batch_decode(preds, skip_special_tokens=True) 
+    else:
+        prediction = [""]
     # one-hot encoding
-    max_length = max(len(target), len(prediction))
-    alphabet = set(prediction + target)
+    max_length = max(max([len(x) for x in target]), max([len(x) for x in prediction]))
+    alphabet = set(''.join(prediction) + ''.join(target))
     alphabet_dict = dict(zip(alphabet, range(len(alphabet))))
-    torch_x1 = torch.from_numpy(_one_hot_encoding([target], alphabet_dict, max_length)).cuda()
-    torch_x2 = torch.from_numpy(_one_hot_encoding([prediction], alphabet_dict, max_length)).cuda()
+    torch_x1 = torch.from_numpy(_one_hot_encoding(target, alphabet_dict, max_length)).cuda()
+    torch_x2 = torch.from_numpy(_one_hot_encoding(prediction, alphabet_dict, max_length)).cuda()
     return torch_x1, torch_x2
 
 
