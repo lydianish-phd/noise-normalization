@@ -352,7 +352,8 @@ def one_hot_encoding(inputs, outputs, tokenizer, ignore_token_label):
     try:
         labels = labels[mask]
     except:
-        pdb.set_trace()
+        print("an error occurred")
+        #pdb.set_trace()
     preds = logits.argmax(dim=-1)
     preds = preds[mask]
     # detokenize preds and labels

@@ -28,10 +28,7 @@ export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 echo "### Finetuning MLM with whole word masking on OSCAR-en ###"
 
 #EXPERIMENT_PATH=$HOME/noise-normalization/src/corrector
-EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/corrector/experiment_016d
+EXPERIMENT_PATH=$EXPERIMENTS/noise-normalization/corrector/experiment_021
 CONFIG_FILE_PATH=$EXPERIMENT_PATH/train-config.json
-#TENSORBOARD_DIR=$EXPERIMENT_PATH/models/runs
 
 bash $HOME/noise-normalization/src/corrector/train-mlm.sh -c $CONFIG_FILE_PATH
-
-#tensorboard --logdir=$TENSORBOARD_DIR

@@ -105,7 +105,7 @@ class CorrectorModels(Enum):
     BERT_WWM = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_017/models"
     SPANBERT_WWM = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_017b/models"
     ELECTRA_WWM = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_017c/models"
-    BARTENSHTEIN = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_016c/models"
+    BARTENSHTEIN = "/scratch/lnishimw/experiments/noise-normalization/corrector/experiment_016d/models"
 
 CORRECTOR_MODEL_NAMES = [ model.name for model in list(CorrectorModels) ]
 

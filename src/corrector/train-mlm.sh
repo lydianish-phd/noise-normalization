@@ -7,5 +7,6 @@ do
     esac
 done
 
-python $HOME/noise-normalization/src/corrector/finetune-mlm.py $CONFIG_FILE_PATH
+python $HOME/noise-normalization/src/corrector/finetune-dlm.py $CONFIG_FILE_PATH
+#python $HOME/noise-normalization/src/corrector/finetune-mlm.py $CONFIG_FILE_PATH
 #python $HOME/noise-normalization/src/corrector/finetune-mlm-wwm.py $CONFIG_FILE_PATH

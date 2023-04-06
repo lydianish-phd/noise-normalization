@@ -57,7 +57,7 @@ from torch.nn import CrossEntropyLoss
 import torch
 import numpy as np
 from transformers.models.bart.modeling_bart import shift_tokens_right
-
+import pdb
 
 # Will error if the minimal version of Transformers is not installed. Remove at your own risks.
 check_min_version("4.18.0.dev0")
@@ -248,9 +248,10 @@ class DataCollatorForBartDenoisingLM:
     def __call__(self, examples: List[Dict[str, List[int]]]) -> BatchEncoding:
         # convert list to dict and tensorize input
         batch = BatchEncoding(
-            {k: np.array([examples[i][k] for i in range(len(examples))]) for k, v in examples[0].items()}
+            {k: torch.as_tensor([examples[i][k] for i in range(len(examples))]) for k, v in examples[0].items()}
         )
-        batch["labels"] = batch["input_ids"].copy()
+        pdb.set_trace()
+        batch["labels"] = batch["input_ids"].clone()
         batch["decoder_input_ids"] = shift_tokens_right(
             batch["labels"], self.tokenizer.pad_token_id, self.decoder_start_token_id
         )
@@ -273,13 +274,14 @@ class DataCollatorForBartDenoisingLM:
 
     def permute_sentences(self, input_ids):
         """
-        Shuffle sentences in each document.
+        Shuffl/mattermost/inria-rookies/channels/inriae sentences in each document.
         """
-        results = input_ids.copy()
+        results = input_ids.clone()
 
         # find end locations of sentences
         end_sentence_mask = input_ids == self.tokenizer.pad_token_id
         sentence_ends = np.argwhere(end_sentence_mask)
+        pdb.set_trace()
         sentence_ends[:, 1] += 1
         example_has_multiple_sentences, num_sentences = np.unique(sentence_ends[:, 0], return_counts=True)
         num_sentences_map = {sent_idx: count for sent_idx, count in zip(example_has_multiple_sentences, num_sentences)}
@@ -317,8 +319,8 @@ class DataCollatorForBartDenoisingLM:
         special_tokens_mask_inputs = [
             self.tokenizer.get_special_tokens_mask(val, already_has_special_tokens=True) for val in input_ids.tolist()
         ]
-        special_tokens_mask_labels = np.array(special_tokens_mask_labels, dtype=bool)
-        special_tokens_mask_inputs = np.array(special_tokens_mask_inputs, dtype=bool)
+        special_tokens_mask_labels = torch.as_tensor(special_tokens_mask_labels, dtype=bool)
+        special_tokens_mask_inputs = torch.as_tensor(special_tokens_mask_inputs, dtype=bool)
 
         # determine how many tokens we need to mask in total
         is_token_mask = ~(input_ids == self.tokenizer.pad_token_id) & ~special_tokens_mask_inputs
@@ -346,7 +348,7 @@ class DataCollatorForBartDenoisingLM:
         token_indices = np.argwhere(is_token_mask == 1)
         span_starts = np.random.permutation(token_indices.shape[0])[: span_lengths.shape[0]]
         # prepare mask
-        masked_indices = np.array(token_indices[span_starts])
+        masked_indices = torch.as_tensor(token_indices[span_starts])
         mask = np.full_like(input_ids, fill_value=False)
 
         # mask starting positions
@@ -515,6 +517,7 @@ def main():
             logger.info(f"New config: {config}")
 
     tokenizer_kwargs = {
+        #"return_tensors": "pt",
         "cache_dir": model_args.cache_dir,
         "use_fast": model_args.use_fast_tokenizer,
         "revision": model_args.model_revision,
@@ -689,9 +692,7 @@ def main():
         decoder_start_token_id=0,
         mask_ratio=data_args.mask_ratio,
         poisson_lambda=data_args.poisson_lambda,
-        permute_sentence_ratio=data_args.permute_sentence_ratio,
-        mask_ratio=data_args.mask_ratio,
-        pad_to_multiple_of=8 if pad_to_multiple_of_8 else None,
+        permute_sentence_ratio=data_args.permute_sentence_ratio
     )
 
     # Initialize our Trainer
@@ -743,6 +744,7 @@ def main():
             checkpoint = training_args.resume_from_checkpoint
         elif last_checkpoint is not None:
             checkpoint = last_checkpoint
+        pdb.set_trace()
         train_result = trainer.train(resume_from_checkpoint=checkpoint)
         trainer.save_model()  # Saves the tokenizer too for easy upload
         metrics = train_result.metrics
@@ -759,7 +761,7 @@ def main():
     # Evaluation
     if training_args.do_eval:
         logger.info("*** Evaluate ***")
-
+        pdb.set_trace()
         metrics = trainer.evaluate()
 
         max_eval_samples = data_args.max_eval_samples if data_args.max_eval_samples is not None else len(eval_dataset)
