@@ -38,7 +38,7 @@ from transformers import (
     CONFIG_MAPPING,
     MODEL_FOR_MASKED_LM_MAPPING,
     AutoConfig,
-    AutoModelForMaskedLM,
+    AutoModelForSeq2SeqLM,
     AutoTokenizer,
     #DataCollatorForLanguageModeling,
     HfArgumentParser,
@@ -116,6 +116,26 @@ class ModelArguments:
         metadata={
             "help": "Will use the token generated when running `transformers-cli login` (necessary to use this script "
             "with private models)."
+        },
+    )
+    decoder_start_token_id: int = field(
+        default=2,
+        metadata={
+            "help": "The decoder start token id of the model (found in model config), for BART it is 2"
+        }
+    )
+    forced_bos_token_id: int = field(
+        default=0,
+        metadata={
+            "help": "BART model predictions are intended to be identical to the original implementation when forced_bos_token_id=0. "
+            "This only works, however, if the string you pass to fairseq.encode starts with a space."
+        }
+    )
+    add_prefix_space: bool = field(
+        default=True,
+        metadata={
+            "help": "Whether or not to add an initial space to the input. This allows to treat the leading word just as any other word. "
+            "(BART tokenizer detect beginning of words by the preceding space). "
         },
     )
 
@@ -233,7 +253,7 @@ class DataCollatorForBartDenoisingLM:
     """
 
     tokenizer: AutoTokenizer
-    decoder_start_token_id: int
+    decoder_start_token_id: int 
     mask_ratio: float = 0.3
     poisson_lambda: float = 3.0
     permute_sentence_ratio: float = 1.0
@@ -268,8 +288,8 @@ class DataCollatorForBartDenoisingLM:
             )
 
         # ignore pad tokens
-        batch["attention_mask"] = (batch["input_ids"] != self.tokenizer.pad_token_id).astype(int)
-        batch["decoder_attention_mask"] = (batch["decoder_input_ids"] != self.tokenizer.pad_token_id).astype(int)
+        batch["attention_mask"] = (batch["input_ids"] != self.tokenizer.pad_token_id).type(torch.int64)
+        batch["decoder_attention_mask"] = (batch["decoder_input_ids"] != self.tokenizer.pad_token_id).type(torch.int64)
         return batch
 
     def permute_sentences(self, input_ids):
@@ -282,31 +302,32 @@ class DataCollatorForBartDenoisingLM:
         end_sentence_mask = input_ids == self.tokenizer.pad_token_id
         sentence_ends = np.argwhere(end_sentence_mask)
         pdb.set_trace()
-        sentence_ends[:, 1] += 1
-        example_has_multiple_sentences, num_sentences = np.unique(sentence_ends[:, 0], return_counts=True)
-        num_sentences_map = {sent_idx: count for sent_idx, count in zip(example_has_multiple_sentences, num_sentences)}
+        if sentence_ends.nelement():
+            sentence_ends[:, 1] += 1
+            example_has_multiple_sentences, num_sentences = np.unique(sentence_ends[:, 0], return_counts=True)
+            num_sentences_map = {sent_idx: count for sent_idx, count in zip(example_has_multiple_sentences, num_sentences)}
 
-        num_to_permute = np.ceil(num_sentences * self.permute_sentence_ratio).astype(int)
-        num_to_permute_map = {
-            sent_idx: count for sent_idx, count in zip(example_has_multiple_sentences, num_to_permute)
-        }
+            num_to_permute = np.ceil(num_sentences * self.permute_sentence_ratio).type(torch.int64)
+            num_to_permute_map = {
+                sent_idx: count for sent_idx, count in zip(example_has_multiple_sentences, num_to_permute)
+            }
 
-        sentence_ends = np.split(sentence_ends[:, 1], np.unique(sentence_ends[:, 0], return_index=True)[1][1:])
-        sentence_ends_map = {sent_idx: count for sent_idx, count in zip(example_has_multiple_sentences, sentence_ends)}
+            sentence_ends = np.split(sentence_ends[:, 1], np.unique(sentence_ends[:, 0], return_index=True)[1][1:])
+            sentence_ends_map = {sent_idx: count for sent_idx, count in zip(example_has_multiple_sentences, sentence_ends)}
 
-        for i in range(input_ids.shape[0]):
-            if i not in example_has_multiple_sentences:
-                continue
-            substitutions = np.random.permutation(num_sentences_map[i])[: num_to_permute_map[i]]
-            ordering = np.arange(0, num_sentences_map[i])
-            ordering[substitutions] = substitutions[np.random.permutation(num_to_permute_map[i])]
+            for i in range(input_ids.shape[0]):
+                if i not in example_has_multiple_sentences:
+                    continue
+                substitutions = np.random.permutation(num_sentences_map[i])[: num_to_permute_map[i]]
+                ordering = np.arange(0, num_sentences_map[i])
+                ordering[substitutions] = substitutions[np.random.permutation(num_to_permute_map[i])]
 
-            # write shuffled sentences into results
-            index = 0
-            for j in ordering:
-                sentence = input_ids[i, (sentence_ends_map[i][j - 1] if j > 0 else 0) : sentence_ends_map[i][j]]
-                results[i, index : index + sentence.shape[0]] = sentence
-                index += sentence.shape[0]
+                # write shuffled sentences into results
+                index = 0
+                for j in ordering:
+                    sentence = input_ids[i, (sentence_ends_map[i][j - 1] if j > 0 else 0) : sentence_ends_map[i][j]]
+                    results[i, index : index + sentence.shape[0]] = sentence
+                    index += sentence.shape[0]
         return results
 
     def span_mask_tokens(self, input_ids, labels, do_permute):
@@ -321,18 +342,18 @@ class DataCollatorForBartDenoisingLM:
         ]
         special_tokens_mask_labels = torch.as_tensor(special_tokens_mask_labels, dtype=bool)
         special_tokens_mask_inputs = torch.as_tensor(special_tokens_mask_inputs, dtype=bool)
-
+        
         # determine how many tokens we need to mask in total
         is_token_mask = ~(input_ids == self.tokenizer.pad_token_id) & ~special_tokens_mask_inputs
-        num_tokens_to_mask = int(math.ceil(is_token_mask.astype(float).sum() * self.mask_ratio))
+        num_tokens_to_mask = torch.ceil(is_token_mask.sum() * self.mask_ratio).type(torch.int64)
         if num_tokens_to_mask == 0:
             return input_ids, labels
 
         # generate a sufficient number of span lengths
-        span_lengths = np.random.poisson(lam=self.poisson_lambda, size=(num_tokens_to_mask,))
-        while np.cumsum(span_lengths, 0)[-1] < num_tokens_to_mask:
-            span_lengths = np.concatenate(
-                [span_lengths, np.random.poisson(lam=self.poisson_lambda, size=(num_tokens_to_mask,))]
+        span_lengths = torch.poisson(torch.full(size=(num_tokens_to_mask,), fill_value=self.poisson_lambda)).type(torch.int64)
+        while torch.cumsum(span_lengths, 0)[-1] < num_tokens_to_mask:
+            span_lengths = torch.cat(
+                (span_lengths, torch.poisson(torch.full(size=(num_tokens_to_mask,), fill_value=self.poisson_lambda)).type(torch.int64))
             )
 
         # remove all spans of length 0
@@ -341,25 +362,25 @@ class DataCollatorForBartDenoisingLM:
         span_lengths = span_lengths[span_lengths > 0]
 
         # trim to about num_tokens_to_mask tokens
-        cutoff_idx = np.argmin(np.abs(np.cumsum(span_lengths, 0) - num_tokens_to_mask)) + 1
+        cutoff_idx = torch.argmin(torch.abs(torch.cumsum(span_lengths, 0) - num_tokens_to_mask)) + 1
         span_lengths = span_lengths[:cutoff_idx]
-
+        
         # randomly choose starting positions for masking
-        token_indices = np.argwhere(is_token_mask == 1)
-        span_starts = np.random.permutation(token_indices.shape[0])[: span_lengths.shape[0]]
+        token_indices = torch.argwhere(is_token_mask == 1)
+        span_starts = torch.randperm(token_indices.shape[0])[:span_lengths.shape[0]]
         # prepare mask
-        masked_indices = torch.as_tensor(token_indices[span_starts])
-        mask = np.full_like(input_ids, fill_value=False)
+        masked_indices = token_indices[span_starts]
+        mask = torch.full_like(input_ids, fill_value=False, dtype=bool)
 
         # mask starting positions
         for mi in masked_indices:
             mask[tuple(mi)] = True
         span_lengths -= 1
-
+        
         # fill up spans
         max_index = input_ids.shape[1] - 1
         remaining = (span_lengths > 0) & (masked_indices[:, 1] < max_index)
-        while np.any(remaining):
+        while torch.any(remaining):
             masked_indices[remaining, 1] += 1
             for mi in masked_indices:
                 mask[tuple(mi)] = True
@@ -367,16 +388,16 @@ class DataCollatorForBartDenoisingLM:
             remaining = (span_lengths > 0) & (masked_indices[:, 1] < max_index)
 
         # place the mask tokens
-        mask[np.where(special_tokens_mask_inputs)] = False
-        input_ids[np.where(mask)] = self.tokenizer.mask_token_id
+        mask[torch.where(special_tokens_mask_inputs)] = False
+        input_ids[torch.where(mask)] = self.tokenizer.mask_token_id
         if not do_permute:
-            labels[np.where(mask == 0)] = -100
+            labels[torch.where(mask == 0)] = -100
         else:
-            labels[np.where(special_tokens_mask_labels)] = -100
-
+            labels[torch.where(special_tokens_mask_labels)] = -100
+        pdb.set_trace()
         # remove mask tokens that are not starts of spans
-        to_remove = (mask == 1) & np.roll((mask == 1), 1, 1)
-        new_input_ids = np.full_like(input_ids, fill_value=self.tokenizer.pad_token_id)
+        to_remove = (mask == 1) & torch.roll((mask == 1), 1, 1)
+        new_input_ids = torch.full_like(input_ids, fill_value=self.tokenizer.pad_token_id)
         for i, example in enumerate(input_ids):
             new_example = example[~to_remove[i]]
             new_input_ids[i, : new_example.shape[0]] = new_example
@@ -503,6 +524,8 @@ def main():
         "cache_dir": model_args.cache_dir,
         "revision": model_args.model_revision,
         "use_auth_token": True if model_args.use_auth_token else None,
+        "decoder_start_token_id": model_args.decoder_start_token_id,
+        "forced_bos_token_id": model_args.forced_bos_token_id
     }
     if model_args.config_name:
         config = AutoConfig.from_pretrained(model_args.config_name, **config_kwargs)
@@ -522,6 +545,7 @@ def main():
         "use_fast": model_args.use_fast_tokenizer,
         "revision": model_args.model_revision,
         "use_auth_token": True if model_args.use_auth_token else None,
+        "add_prefix_space": model_args.add_prefix_space
     }
     if model_args.tokenizer_name:
         tokenizer = AutoTokenizer.from_pretrained(model_args.tokenizer_name, **tokenizer_kwargs)
@@ -534,7 +558,7 @@ def main():
         )
 
     if model_args.model_name_or_path:
-        model = AutoModelForMaskedLM.from_pretrained(
+        model = AutoModelForSeq2SeqLM.from_pretrained(
             model_args.model_name_or_path,
             from_tf=bool(".ckpt" in model_args.model_name_or_path),
             config=config,
@@ -544,7 +568,7 @@ def main():
         )
     else:
         logger.info("Training new model from scratch")
-        model = AutoModelForMaskedLM.from_config(config)
+        model = AutoModelForSeq2SeqLM.from_config(config)
 
     model.resize_token_embeddings(len(tokenizer))
 
@@ -689,7 +713,7 @@ def main():
     pad_to_multiple_of_8 = data_args.line_by_line and training_args.fp16 and not data_args.pad_to_max_length
     data_collator = DataCollatorForBartDenoisingLM(
         tokenizer=tokenizer,
-        decoder_start_token_id=0,
+        decoder_start_token_id=config.decoder_start_token_id,
         mask_ratio=data_args.mask_ratio,
         poisson_lambda=data_args.poisson_lambda,
         permute_sentence_ratio=data_args.permute_sentence_ratio
