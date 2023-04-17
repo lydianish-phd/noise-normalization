@@ -270,7 +270,6 @@ class DataCollatorForBartDenoisingLM:
         batch = BatchEncoding(
             {k: torch.as_tensor([examples[i][k] for i in range(len(examples))]) for k, v in examples[0].items()}
         )
-        pdb.set_trace()
         batch["labels"] = batch["input_ids"].clone()
         batch["decoder_input_ids"] = shift_tokens_right(
             batch["labels"], self.tokenizer.pad_token_id, self.decoder_start_token_id
@@ -301,7 +300,7 @@ class DataCollatorForBartDenoisingLM:
         # find end locations of sentences
         end_sentence_mask = input_ids == self.tokenizer.pad_token_id
         sentence_ends = np.argwhere(end_sentence_mask)
-        pdb.set_trace()
+        
         if sentence_ends.nelement():
             sentence_ends[:, 1] += 1
             example_has_multiple_sentences, num_sentences = np.unique(sentence_ends[:, 0], return_counts=True)
@@ -394,7 +393,7 @@ class DataCollatorForBartDenoisingLM:
             labels[torch.where(mask == 0)] = -100
         else:
             labels[torch.where(special_tokens_mask_labels)] = -100
-        pdb.set_trace()
+        
         # remove mask tokens that are not starts of spans
         to_remove = (mask == 1) & torch.roll((mask == 1), 1, 1)
         new_input_ids = torch.full_like(input_ids, fill_value=self.tokenizer.pad_token_id)
@@ -768,7 +767,6 @@ def main():
             checkpoint = training_args.resume_from_checkpoint
         elif last_checkpoint is not None:
             checkpoint = last_checkpoint
-        pdb.set_trace()
         train_result = trainer.train(resume_from_checkpoint=checkpoint)
         trainer.save_model()  # Saves the tokenizer too for easy upload
         metrics = train_result.metrics
@@ -785,7 +783,6 @@ def main():
     # Evaluation
     if training_args.do_eval:
         logger.info("*** Evaluate ***")
-        pdb.set_trace()
         metrics = trainer.evaluate()
 
         max_eval_samples = data_args.max_eval_samples if data_args.max_eval_samples is not None else len(eval_dataset)
