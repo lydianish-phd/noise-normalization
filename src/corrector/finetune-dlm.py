@@ -760,7 +760,7 @@ def main():
         preprocess_logits_for_metrics=preprocess_logits_for_metrics
         if training_args.do_eval and not is_torch_tpu_available()
         else None,
-        callbacks=[ EarlyStoppingCallback(early_stopping_patience=3) ] if training_args.load_best_model_at_end and training_args.evaluation_strategy=="steps" else []
+        callbacks=[ EarlyStoppingCallback(early_stopping_patience=5) ] if training_args.load_best_model_at_end and training_args.evaluation_strategy=="steps" else []
     )
 
     # Training
