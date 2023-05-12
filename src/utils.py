@@ -161,7 +161,7 @@ class Model(object):
         sentence_tokens += [ input_ids[-1][-1] ] # eos token
         word_ids.append(INVALID_WORD_ID)
         return {
-            "input_ids": torch.LongTensor([sentence_tokens]).squeeze(), 
+            "input_ids": torch.LongTensor([sentence_tokens]), 
             "word_ids": torch.LongTensor(word_ids)
         }
 
@@ -492,7 +492,8 @@ def _print_labels(inputs, predictions):
 
 def detect_noise(sources, model, tokenizer, verbose=False):
     inputs = tokenizer(sources, return_tensors="pt", padding=True)
-    outputs = model(**inputs)
+    print(inputs)
+    outputs = model(inputs["input_ids"])
     predictions = torch.argmax(outputs.logits, dim=2)
     if verbose:
         _print_labels(inputs, predictions)
