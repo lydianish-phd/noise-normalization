@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import locale
 import seaborn as sns
-from transformers import AutoModelForTokenClassification, AutoModelForMaskedLM, AutoTokenizer
+from transformers import AutoModelForTokenClassification, AutoModelForMaskedLM, AutoTokenizer, BartForConditionalGeneration
 from datasets import load_dataset
 import evaluate
 from enum import Enum
@@ -202,11 +202,15 @@ class Corrector(Model):
     def __init__(self, model_name, topk=5, alpha=0.0, aligned=False, verbose=False):
         super().__init__(verbose=verbose)
         self.model_name = model_name
-        if (model_name == CorrectorModels.BERTWEET.value):
-            self.tokenizer = AutoTokenizer.from_pretrained(model_name, normalization=False)
+        if (model_name == CorrectorModels.BART.value):
+            self.tokenizer = AutoTokenizer.from_pretrained(model_name)#, add_prefix_space=True)
+            self.model = BartForConditionalGeneration.from_pretrained(model_name, forced_bos_token_id=0)
+        elif (model_name == CorrectorModels.BERTWEET.value):
+                self.tokenizer = AutoTokenizer.from_pretrained(model_name, normalization=False)
+                self.model = AutoModelForMaskedLM.from_pretrained(model_name)
         else:
             self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-        self.model = AutoModelForMaskedLM.from_pretrained(model_name)
+            self.model = AutoModelForMaskedLM.from_pretrained(model_name)
         self._topk = topk
         self._alpha = alpha
         self._aligned = aligned
@@ -404,6 +408,58 @@ class Corrector(Model):
                 flat_prediction_values[torch.where(flat_prediction_indices == flat_prediction_indices[(i,j)])] = 0 
         return top_k_tokens, top_k_scores
 
+#--------------- DetectorCorrector class ---------------#
+
+class DetectorCorrector(Model):
+    def __init__(self, detector, corrector, autoregressive=True):
+        super().__init__(detector.verbose or corrector.verbose)
+        self.detector = detector
+        self.corrector = corrector
+        self.autoregressive = autoregressive
+
+    def __str__(self):
+        return "DetectorCorrector object :" + "\n" + super().__str__()
+    
+    #---------- Main functions ----------#
+
+    def normalize_noise(self, rows):
+        return self._normalization_loop(rows["input_sentence"])
+    
+    #---------- Helper functions ----------#
+    def _normalization_loop(self, input_sentence):
+        noise_indices = self.detector._detect_noise(input_sentence)["noise_indices"]
+        if noise_indices.nelement():
+            new_input_sentence = input_sentence
+            max_iter = noise_indices.shape[0]
+            n = 1
+            while n <= max_iter and noise_indices.nelement():
+                words = new_input_sentence.split()
+                # random noisy word selection (TO DO: more refined/complex selection method)
+                i = noise_indices[torch.randperm(noise_indices.shape[0])[0]] # Question: should I set a seed?
+                masked_input = ' '.join(words[:i] + [self.corrector.tokenizer.mask_token] + words[i+1:])
+                inputs = self.corrector.tokenizer(masked_input, return_tensors='pt')
+                predictions = self.corrector.model.generate(**inputs, num_beams=self.corrector.topk, num_return_sequences=self.corrector.topk, max_new_tokens=128)
+                prediction_sentences = self.corrector.tokenizer.batch_decode(predictions, skip_special_tokens=True)
+                # outputs reranking via edit distance
+                output_sentences_scores = [ {"sentence" : s, "score" : normalized_edit_distance(s.strip(), input_sentence.strip()) } for s in prediction_sentences ]
+                sorted_output_sentences = sorted(output_sentences_scores, key=lambda s : s["score"], reverse=True)
+                new_input_sentence = sorted_output_sentences[0]["sentence"]
+                noise_indices = self.detector._detect_noise(new_input_sentence)["noise_indices"]
+                n += 1
+
+            return {
+                    "output_sentences": [ s["sentence"] for s in sorted_output_sentences ],
+                    "output_scores": [ s["score"] for s in sorted_output_sentences ],
+                    "was_normalized": True,
+                    "has_noisy_words": noise_indices.nelement() > 0
+            }
+        else:
+            return {
+                "output_sentences": np.array([[]], dtype=str) if self.corrector.aligned else [],
+                "output_scores": [],
+                "was_normalized": False,
+                "has_noisy_words": False
+            }
 #-----------------------------------------#
 #--------------- FUNCTIONS ---------------#
 #-----------------------------------------#
@@ -506,6 +562,9 @@ def normalized_edit_distance(str1, str2):
 
 def init_model_list(model_name_list, topk=5, verbose=False):
     return [ { "name": name, "corrector": Corrector(CorrectorModels[name].value, topk, verbose) } for name in model_name_list]
+
+
+# old functions
 
 def unmask_batch(models, sources):
     return { model["name"]: model["corrector"].unmask(sources) for model in models } 
