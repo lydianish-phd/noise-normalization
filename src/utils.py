@@ -266,8 +266,8 @@ class Corrector(Model):
             batch_word_ids = []
             for sentence in batch_input_sentence:
                 inputs = self._sentence_tokens(sentence)
-                batch_input_ids.append(inputs["input_ids"])
-                batch_word_ids.append(inputs["word_ids"])
+                batch_input_ids.append(inputs["input_ids"].squeeze())
+                batch_word_ids.append(inputs["word_ids"].squeeze())
             input_ids = torch.nn.utils.rnn.pad_sequence(batch_input_ids, batch_first=True)
             word_ids = torch.nn.utils.rnn.pad_sequence(batch_word_ids, batch_first=True, padding_value=INVALID_WORD_ID)
             input_noise_indices = torch.where(input_ids == self.tokenizer.mask_token_id)
