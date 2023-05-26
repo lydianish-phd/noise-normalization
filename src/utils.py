@@ -684,15 +684,15 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     alphas = sorted(list(scores))
     models = list(scores[alphas[0]])
     models = models[:1] + sorted(models[1:])
-    #models.remove(CorrectorModels.BART.name)
-    #models.remove(CorrectorModels.SPANBERT.name)
+    models.remove(CorrectorModels.BART.name)
+    models.remove(CorrectorModels.SPANBERT.name)
     locale.setlocale(locale.LC_NUMERIC, lang)
     plt.rcdefaults()
     plt.rcParams['axes.formatter.use_locale'] = True
     plt.clf()
     fig, ax = plt.subplots()
     baseline = scores[alphas[0]][models[0]][metric]
-    """"""
+    """
     y_baseline = baseline if not zoom else 0
     ax.axhline(y = y_baseline, color =_colors(0), linestyle = "dashed", label = "Identité")
     if metric == "sacrebleu":
@@ -703,11 +703,11 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
         ax.text(3, y_baseline + 0.05, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
     elif metric:
         ax.text(3, y_baseline + 0.2, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
-    """"""
+    """
     for k in range(1, len(models)):
         y_axis = [ scores[alpha][models[k]][metric] - (baseline if zoom else 0) for alpha in alphas ]
         ax.plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
-    ax.set(ylabel=_metrics_names(metric, lang) + (" $\Delta$" if zoom else ""))
+    ax.set(ylabel=_metrics_names(metric, lang)) # + (" $\Delta$" if zoom else ""))
     ax.set(xlabel="alpha")
     ax.set_xticks(alphas, [ alpha.replace('.', ',') for alpha in alphas])
     if not zoom:
