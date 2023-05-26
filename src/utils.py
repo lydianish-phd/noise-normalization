@@ -606,7 +606,7 @@ def _plot_all(sources, hypotheses, alpha, output_dir):
         plt.ylabel("Score (" + r"$\alpha =$ " + str(alpha) + ")")
         plt.ylim(0,1)
         plt.legend(bbox_to_anchor=(0,1.1,1,0.2), loc="lower left", mode="expand", borderaxespad=0, ncol=2)
-        plt.savefig(output_dir + "plot_all_" + str(i) + ".png", bbox_inches="tight")
+        plt.savefig(output_dir + "plot_all_" + str(i) + ".pdf", bbox_inches="tight")
     plt.close('all')
 
 def _plot_each(sources, hypotheses, alpha, output_dir):
@@ -626,7 +626,7 @@ def _plot_each(sources, hypotheses, alpha, output_dir):
             axs[0,i].set(xticklabels=x_axis)
             axs[0,i].set(yticklabels=['Top ' + str(k+1) for k in range(y_axis.shape[0])])
         fig.tight_layout(pad=1.5)
-        plt.savefig(output_dir + "plot_each_" + str(j) + ".png")
+        plt.savefig(output_dir + "plot_each_" + str(j) + ".pdf")
     plt.close('all')
 
 def _plot_each_alpha(sources, hypotheses, output_dir):
@@ -649,7 +649,7 @@ def _plot_each_alpha(sources, hypotheses, output_dir):
             #axs[i,0].set(xticklabels=alphas)
             axs[i,0].set(ylim=[0,1])
         fig.tight_layout(pad=1.5)
-        plt.savefig(output_dir + "plot_each_alpha_" + str(j) + ".png")
+        plt.savefig(output_dir + "plot_each_alpha_" + str(j) + ".pdf")
     plt.close('all')
 
 def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
@@ -677,7 +677,7 @@ def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
     fig.tight_layout(pad=1.5)
     handles, labels = axs[0,0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper left", ncol=2)
-    plt.savefig(os.path.join(output_dir, "plot_scores_each_alpha.png"))
+    plt.savefig(os.path.join(output_dir, "plot_scores_each_alpha.pdf"))
     plt.close('all')
 
 def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", zoom=False, lang="en_US"):
@@ -692,6 +692,7 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     plt.clf()
     fig, ax = plt.subplots()
     baseline = scores[alphas[0]][models[0]][metric]
+    """"""
     y_baseline = baseline if not zoom else 0
     ax.axhline(y = y_baseline, color =_colors(0), linestyle = "dashed", label = "Identité")
     if metric == "sacrebleu":
@@ -702,6 +703,7 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
         ax.text(3, y_baseline + 0.05, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
     elif metric:
         ax.text(3, y_baseline + 0.2, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
+    """"""
     for k in range(1, len(models)):
         y_axis = [ scores[alpha][models[k]][metric] - (baseline if zoom else 0) for alpha in alphas ]
         ax.plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
@@ -715,7 +717,7 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     #fig.tight_layout(pad=1.5)
     handles, labels = ax.get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=3)
-    plt.savefig(os.path.join(output_dir, "plot_" + metric + "_each_alpha.png"))
+    plt.savefig(os.path.join(output_dir, "plot_" + metric + "_each_alpha.pdf"))
     plt.close('all')
 
 def plot_all(sources, hypotheses, alpha, output_dir):
