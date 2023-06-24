@@ -1,0 +1,36 @@
+#!/bin/bash
+
+#SBATCH --job-name=xsim      # Job name
+#SBATCH --ntasks=1               # total number of tasks across all nodes
+#SBATCH --cpus-per-task=32       # cpu-cores per task (>1 if multi-threaded tasks)
+#SBATCH --hint=multithread       # we get physical cores not logical
+#SBATCH --time=24:00:00               # Time limit hrs:min:sec
+#SBATCH --output=/scratch/lnishimw/logs/noise-normalization/laser/xsim/xsim_%j_Log # Standard output and error log
+#SBATCH --array=0
+
+echo "### Running $SLURM_JOB_NAME ###"
+
+source $HOME/.bashrc
+source $HOME/.bash_profile
+source activate laser_env
+
+first_lang[0]=eng_Latn
+first_lang[1]=eng_abr1_Latn
+first_lang[2]=eng_abr2_Latn
+first_lang[3]=eng_abr3_Latn
+first_lang[4]=eng_abr1_Latn
+first_lang[5]=eng_abr1_Latn
+first_lang[6]=eng_abr1_Latn
+first_lang[7]=eng_abr1_Latn
+first_lang[8]=eng_abr1_Latn
+first_lang[9]=eng_abr1_Latn
+first_lang[10]=eng_abr1_Latn
+first_lang[11]=eng_abr1_Latn
+first_lang[12]=eng_abr1_Latn
+first_lang[13]=eng_abr1_Latn
+
+output_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023
+output_file=$output_dir/${first_lang[$SLURM_ARRAY_TASK_ID]}_flores10_error_matrix.csv
+
+
+bash $HOME/noise-normalization/src/laser/xsim.sh -l ${first_lang[$SLURM_ARRAY_TASK_ID]} -o $output_file

@@ -15,10 +15,22 @@
 # This bash script installs the flores200 dataset, downloads laser2, and then
 # performs xsim (multilingual similarity) evaluation with ratio margin
 
+
 if [ -z ${LASER} ] ; then 
   echo "Please set the environment variable 'LASER'"
   exit
 fi
+
+first_lang="eng_Latn"
+output_file="${LASER}/tasks/xsim/flores10_error_matrix.csv"
+
+while getopts l:o: flag
+do
+    case ${flag} in
+        l) first_lang=${OPTARG};;
+        o) output_file${OPTARG};;
+    esac
+done
 
 ddir="${LASER}/data"
 cd $ddir  # move to data directory
@@ -68,8 +80,8 @@ corpus="flores200"
 
 # note: example evaluation script expects format: basedir/corpus/corpus_part/lang.corpus_part
 
-output_dir="${LASER}/tasks/xsim"
-langs="eng_Latn,fra_Latn,deu_Latn,spa_Latn,rus_Cyrl,arb_Arab,jpn_Jpan,kor_Hang,hin_Deva,swh_Latn"
+
+langs="${first_lang},fra_Latn,deu_Latn,spa_Latn,rus_Cyrl,arb_Arab,jpn_Jpan,kor_Hang,hin_Deva,swh_Latn"
 
 echo " - calculating xsim"
 python3 $LASER/source/eval.py                \
@@ -81,4 +93,4 @@ python3 $LASER/source/eval.py                \
     --src-spm-model $LASER/models/laser2.spm \
     --src-langs $langs \
     --nway --verbose \
-    --output-dir $output_dir
+    --output-file $output_file
