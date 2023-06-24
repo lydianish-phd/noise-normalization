@@ -6,7 +6,7 @@
 #SBATCH --hint=multithread       # we get physical cores not logical
 #SBATCH --time=24:00:00               # Time limit hrs:min:sec
 #SBATCH --output=/scratch/lnishimw/logs/noise-normalization/laser/xsim/xsim_%j_Log # Standard output and error log
-#SBATCH --array=0
+#SBATCH --array=1-5
 
 echo "### Running $SLURM_JOB_NAME ###"
 
@@ -18,16 +18,16 @@ first_lang[0]=eng_Latn
 first_lang[1]=eng_abr1_Latn
 first_lang[2]=eng_abr2_Latn
 first_lang[3]=eng_abr3_Latn
-first_lang[4]=eng_abr1_Latn
-first_lang[5]=eng_abr1_Latn
-first_lang[6]=eng_abr1_Latn
-first_lang[7]=eng_abr1_Latn
-first_lang[8]=eng_abr1_Latn
-first_lang[9]=eng_abr1_Latn
-first_lang[10]=eng_abr1_Latn
-first_lang[11]=eng_abr1_Latn
-first_lang[12]=eng_abr1_Latn
-first_lang[13]=eng_abr1_Latn
+first_lang[4]=eng_fing_Latn
+first_lang[5]=eng_case_Latn
+first_lang[6]=eng_homo_Latn
+first_lang[7]=eng_cont_Latn
+first_lang[8]=eng_dysl_Latn
+first_lang[9]=eng_leet_Latn
+first_lang[10]=eng_spel_Latn
+first_lang[11]=eng_slng_Latn
+first_lang[12]=eng_week_Latn
+first_lang[13]=eng_spac_Latn
 
 output_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023
 output_file=$output_dir/${first_lang[$SLURM_ARRAY_TASK_ID]}_flores10_error_matrix.csv

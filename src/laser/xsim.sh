@@ -28,7 +28,7 @@ while getopts l:o: flag
 do
     case ${flag} in
         l) first_lang=${OPTARG};;
-        o) output_file${OPTARG};;
+        o) output_file=${OPTARG};;
     esac
 done
 
