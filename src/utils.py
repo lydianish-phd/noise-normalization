@@ -21,8 +21,25 @@ from nltk.translate import Alignment, alignment_error_rate
 
 TWEET_TOKENIZER = TweetTokenizer()
 
-# 12 colors and markers
-COLORS = list(mcolors.TABLEAU_COLORS.values())
+# 15 colors and 12 markers
+COLORS = list({
+    'tab:blue': '#1f77b4',
+    'tab:orange': '#ff7f0e',
+    'tab:green': '#2ca02c',
+    'tab:red': '#d62728',
+    'tab:purple': '#9467bd',
+    'tab:brown': '#8c564b',
+    'tab:pink': '#e377c2',
+    'tab:gray': '#7f7f7f',
+    'tab:olive': '#bcbd22',
+    'tab:cyan': '#17becf', # 10
+    'blueviolet': '#8A2BE2',
+    'chocolate': '#D2691E',
+    'maroon': '#800000',
+    'teal': '#008080',
+    'mediumblue': '#0000CD',
+})
+
 MARKERS = list('o^PDsp*X>h')
 
 def _colors(i):
@@ -1024,3 +1041,83 @@ def aer(reference_file, prediction_file):
 
     return data["aer"].mean() * 100
     
+#--------------- Plot XSIM functions ---------------#
+ONE_TO_MANY = "o2m"
+MANY_TO_ONE = "m2o"
+MANY_TO_MANY = "m2m"
+ENGLISH = "eng_Latn"
+MULTI_LANGS = [
+    "eng_Latn", 
+    "fra_Latn", 
+    "deu_Latn", 
+    "spa_Latn", 
+    "rus_Cyrl", 
+    "arb_Arab", 
+    "jpn_Jpan", 
+    "kor_Hang", 
+    "hin_Deva", 
+    "swh_Latn"
+]
+NOISY_LANGS = [
+    "eng_Latn",
+    "eng_abr1_Latn",
+    "eng_abr2_Latn",
+    "eng_abr3_Latn",
+    "eng_fing_Latn",
+    "eng_case_Latn",
+    "eng_homo_Latn",
+    "eng_cont_Latn",
+    "eng_dysl_Latn",
+    "eng_leet_Latn",
+    "eng_spel_Latn",
+    "eng_slng_Latn",
+    "eng_week_Latn",
+    "eng_spac_Latn"
+]
+MULTI_LANG_SET = "multi"
+NOISY_LANG_SET = "noisy"
+
+def xsim_nway_heatmap(lang_set, input_dir, output_dir, pdf=False):
+    extension = ".pdf" if pdf else ".png"
+    direction = MANY_TO_MANY
+    input_file_name = '_'.join([lang_set, direction, "error_matrix.csv"])
+    output_file_name = '_'.join([lang_set, direction, "xsim_heatmap" + extension])
+    error_matrix = pd.read_csv(os.path.join(input_dir, input_file_name), index_col=0)[:-1]
+    plt.clf()
+    fig, ax = plt.subplots()
+    sns.heatmap(error_matrix, cmap="YlGnBu", ax=ax)
+    labels = [ lang[:-5] for lang in error_matrix.index ]
+    ax.set(xticklabels=labels)
+    ax.set(yticklabels=labels)
+    plt.xticks(rotation = 45)
+    fig.tight_layout()
+    plt.savefig(os.path.join(output_dir, output_file_name))
+    plt.close("all")
+
+def xsim_2way_plot(pivot_langs, lang_set, input_dir, output_dir, pdf=False):
+    extension = ".pdf" if pdf else ".png"
+    for direction in [ ONE_TO_MANY, MANY_TO_ONE ]:
+        plt.clf()
+        fig, _ = plt.subplots()
+        for (i, pivot_lang) in enumerate(pivot_langs):
+            input_file_name = '_'.join([pivot_lang, lang_set, direction, "error_matrix.csv"])
+            error_matrix = pd.read_csv(os.path.join(input_dir, input_file_name))[:-1]
+            error_matrix["src"] = error_matrix["src-tgt"].map(lambda x: x.split('-')[0])
+            error_matrix["tgt"] = error_matrix["src-tgt"].map(lambda x: x.split('-')[-1])
+            if pivot_lang == ENGLISH:
+                error_matrix = error_matrix.append({"src": ENGLISH, "tgt": ENGLISH, "xsim":0.0}, ignore_index=True)
+            if direction == ONE_TO_MANY:
+                error_matrix.set_index("tgt", inplace=True)
+                error_matrix.sort_index(inplace=True)
+                label = pivot_lang[:-5]+"-xx"
+            else:
+                error_matrix.set_index("src", inplace=True)
+                error_matrix.sort_index(inplace=True)
+                label = "xx-"+pivot_lang[:-5]
+            plt.plot(error_matrix["xsim"], label=label, color=_colors(i))
+            plt.xticks(rotation = 45)
+            plt.legend(bbox_to_anchor=(0,1.01,1,0.2), loc="lower left", mode="expand", borderaxespad=0, ncol=3)
+            fig.tight_layout()
+        output_file_name = '_'.join([lang_set, direction, "xsim_plot" + extension])
+        plt.savefig(os.path.join(output_dir, output_file_name))
+        plt.close("all")

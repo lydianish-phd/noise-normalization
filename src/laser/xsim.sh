@@ -84,7 +84,7 @@ corpus="flores200"
 # note: example evaluation script expects format: basedir/corpus/corpus_part/lang.corpus_part
 
 langs_multi="eng_Latn fra_Latn deu_Latn spa_Latn rus_Cyrl arb_Arab jpn_Jpan kor_Hang hin_Deva swh_Latn"
-langs_noisy="eng_Latn,eng_abr1_Latn,eng_abr2_Latn,eng_abr3_Latn,eng_fing_Latn,eng_case_Latn,eng_homo_Latn,eng_cont_Latn,eng_dysl_Latn,eng_leet_Latn,eng_spel_Latn,eng_slng_Latn,eng_week_Latn,eng_spac_Latn"
+langs_noisy="eng_Latn eng_abr1_Latn eng_abr2_Latn eng_abr3_Latn eng_fing_Latn eng_case_Latn eng_homo_Latn eng_cont_Latn eng_dysl_Latn eng_leet_Latn eng_spel_Latn eng_slng_Latn eng_week_Latn eng_spac_Latn"
 
 if [ "$multilingual" = true ]; then
     langs=$langs_multi
@@ -94,11 +94,11 @@ else
     type="noisy"
 fi
 
+langs=$(echo $langs | xargs) # trim trailing spaces
+langs=${langs// /,} # replace spaces with commas
 
 if [ "$n_way" = true ]; then
-    langs=$(echo $langs | xargs) # trim trailing spaces
-    langs=${langs// /,} # replace spaces with commas
-    output_file=$output_dir/${pivot_lang}_${type}_m2m_error_matrix.csv
+    output_file=$output_dir/${type}_m2m_error_matrix.csv
 
     echo " - calculating xsim (many-to-many)"
     python3 $LASER/source/eval.py                \
@@ -113,9 +113,6 @@ if [ "$n_way" = true ]; then
         --output-file $output_file
     echo "Results saved in $output_file"
 else
-    langs=${langs/$pivot_lang/} # remove pivot language from the list
-    langs=$(echo $langs | xargs) # trim trailing spaces
-    langs=${langs// /,} # replace spaces with commas
     output_file=$output_dir/${pivot_lang}_${type}_o2m_error_matrix.csv
     
     echo " - calculating xsim (1-to-many)"

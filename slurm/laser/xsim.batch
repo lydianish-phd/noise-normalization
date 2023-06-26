@@ -30,6 +30,5 @@ lang[12]=eng_week_Latn
 lang[13]=eng_spac_Latn
 
 output_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023/results
-output_file=$output_dir/${lang[$SLURM_ARRAY_TASK_ID]}_flores10_error_matrix.csv
 
-bash $HOME/noise-normalization/src/laser/xsim.sh -l ${lang[$SLURM_ARRAY_TASK_ID]} -o $output_dir -n # -m (multilingual) -n (n-way)
+bash $HOME/noise-normalization/src/laser/xsim.sh -l ${lang[$SLURM_ARRAY_TASK_ID]} -o $output_dir -m # -m (multilingual) -n (n-way) 

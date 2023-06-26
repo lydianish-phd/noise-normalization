@@ -1,0 +1,24 @@
+#!/bin/bash
+
+#SBATCH --job-name=plot      # Job name
+#SBATCH --ntasks=1               # total number of tasks across all nodes
+#SBATCH --cpus-per-task=32       # cpu-cores per task (>1 if multi-threaded tasks)
+#SBATCH --hint=multithread       # we get physical cores not logical
+#SBATCH --time=24:00:00               # Time limit hrs:min:sec
+#SBATCH --output=/scratch/lnishimw/logs/noise-normalization/laser/plot/plot_%j_log # Standard output and error log
+
+echo "### Running $SLURM_JOB_NAME ###"
+
+source $HOME/.bashrc
+source $HOME/.bash_profile
+source activate pt_env
+
+# to be able to use unique utils file
+SCRIPTS_PATH=$HOME/noise-normalization/src/
+export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
+
+experiment_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023
+input_dir=$experiment_dir/results
+output_dir=$experiment_dir/plots
+
+python $HOME/noise-normalization/src/laser/plot.py -i $input_dir -o $output_dir -p
