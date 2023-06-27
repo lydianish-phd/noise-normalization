@@ -23,5 +23,6 @@ if __name__ == "__main__":
 
     print("2-way plots...")
     utils.xsim_2way_plot(langs, utils.MULTI_LANG_SET, args.input_dir, args.output_dir, args.pdf)
+    utils.xsim_2way_distribution_plots(langs, utils.MULTI_LANG_SET, args.input_dir, args.output_dir, args.pdf)
 
     print("Plots saved in", args.output_dir)

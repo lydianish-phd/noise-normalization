@@ -42,11 +42,14 @@ COLORS = list({
 
 MARKERS = list('o^PDsp*X>h')
 
-def _colors(i):
+""" def _colors(i):
     if i >= len(COLORS):
         random.Random(i//len(COLORS)+1).shuffle(COLORS) 
         return(COLORS[i%len(COLORS)])
     return COLORS[i]
+ """
+def _colors(i):
+    return plt.cm.tab20(i)
 
 def _markers(i):
     return MARKERS[i%len(MARKERS)]
@@ -1120,5 +1123,38 @@ def xsim_2way_plot(pivot_langs, lang_set, input_dir, output_dir, pdf=False):
             plt.legend(bbox_to_anchor=(0,1.01,1,0.2), loc="lower left", mode="expand", borderaxespad=0, ncol=3)
             fig.tight_layout()
         output_file_name = '_'.join([lang_set, direction, "xsim_plot" + extension])
+        plt.savefig(os.path.join(output_dir, output_file_name))
+        plt.close("all")
+
+def xsim_2way_distribution_plots(pivot_langs, lang_set, input_dir, output_dir, pdf=False):
+    extension = ".pdf" if pdf else ".png"
+    for direction in [ ONE_TO_MANY, MANY_TO_ONE ]:
+        error_matrices = pd.DataFrame()
+        for (i, pivot_lang) in enumerate(pivot_langs):
+            input_file_name = '_'.join([pivot_lang, lang_set, direction, "error_matrix.csv"])
+            error_matrix = pd.read_csv(os.path.join(input_dir, input_file_name))[:-1]
+            if pivot_lang == ENGLISH:
+                error_matrix = error_matrix.append({"src": ENGLISH, "tgt": ENGLISH, "xsim":0.0}, ignore_index=True)
+            if direction == ONE_TO_MANY:
+                label = pivot_lang[:-5]+"-xx"
+            else:
+                label = "xx-"+pivot_lang[:-5]
+            error_matrices[label] = error_matrix["xsim"]
+        # boxplot
+        plt.clf()
+        fig, ax = plt.subplots()
+        error_matrices.plot.box(ax=ax)
+        plt.xticks(rotation = 45)
+        plt.ylabel("xSIM (%)")
+        fig.tight_layout()
+        output_file_name = '_'.join([lang_set, direction, "xsim_boxplot" + extension])
+        plt.savefig(os.path.join(output_dir, output_file_name))
+        # density
+        plt.clf()
+        fig, ax = plt.subplots()
+        error_matrices.plot.density(ax=ax, colormap='tab20', legend=True)
+        ax.set_xlabel("xSIM (%)")
+        fig.tight_layout()
+        output_file_name = '_'.join([lang_set, direction, "xsim_density" + extension])
         plt.savefig(os.path.join(output_dir, output_file_name))
         plt.close("all")
