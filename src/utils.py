@@ -33,7 +33,7 @@ COLORS = list({
     'tab:gray': '#7f7f7f',
     'tab:olive': '#bcbd22',
     'tab:cyan': '#17becf', # 10
-    'blueviolet': '#8A2BE2',
+    'xkcd:darkgreen': '#054907',
     'chocolate': '#D2691E',
     'maroon': '#800000',
     'teal': '#008080',
@@ -1116,6 +1116,7 @@ def xsim_2way_plot(pivot_langs, lang_set, input_dir, output_dir, pdf=False):
                 label = "xx-"+pivot_lang[:-5]
             plt.plot(error_matrix["xsim"], label=label, color=_colors(i))
             plt.xticks(rotation = 45)
+            plt.ylabel("xSIM (%)")
             plt.legend(bbox_to_anchor=(0,1.01,1,0.2), loc="lower left", mode="expand", borderaxespad=0, ncol=3)
             fig.tight_layout()
         output_file_name = '_'.join([lang_set, direction, "xsim_plot" + extension])

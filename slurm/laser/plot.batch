@@ -17,8 +17,9 @@ source activate pt_env
 SCRIPTS_PATH=$HOME/noise-normalization/src/
 export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
-experiment_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023
-input_dir=$experiment_dir/results
-output_dir=$experiment_dir/plots
+input_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023/results
+output_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023/plots
+
+#output_dir=/home/lnishimw/reports/plots/experiment_023
 
 python $HOME/noise-normalization/src/laser/plot.py -i $input_dir -o $output_dir -p
