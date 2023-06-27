@@ -22,4 +22,7 @@ output_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023/plots
 
 #output_dir=/home/lnishimw/reports/plots/experiment_023
 
-python $HOME/noise-normalization/src/laser/plot.py -i $input_dir -o $output_dir -p
+transformations_to_remove="eng_fing_Latn eng_leet_Latn eng_spac_Latn"
+
+python $HOME/noise-normalization/src/laser/plot.py -i $input_dir -o $output_dir -p -n #-r $transformations_to_remove
+# -p (pdf) -n (nway) -r $transformations_to_remove
