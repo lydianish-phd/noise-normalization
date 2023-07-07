@@ -1092,7 +1092,7 @@ def xsim_nway_heatmap(lang_set, input_dir, output_dir, pdf=False):
     labels = [ lang[:-5] for lang in error_matrix.index ]
     ax.set(xticklabels=labels)
     ax.set(yticklabels=labels)
-    plt.xticks(rotation = 45)
+    plt.xticks(rotation = -45)
     fig.tight_layout()
     plt.savefig(os.path.join(output_dir, output_file_name))
     plt.close("all")
@@ -1118,7 +1118,7 @@ def xsim_2way_plot(pivot_langs, lang_set, input_dir, output_dir, pdf=False):
                 error_matrix.sort_index(inplace=True)
                 label = "xx-"+pivot_lang[:-5]
             plt.plot(error_matrix["xsim"], label=label, color=_colors(i))
-            plt.xticks(rotation = 45)
+            plt.xticks(rotation = -45)
             plt.ylabel("xSIM (%)")
             plt.legend(bbox_to_anchor=(0,1.01,1,0.2), loc="lower left", mode="expand", borderaxespad=0, ncol=3)
             fig.tight_layout()
@@ -1144,7 +1144,7 @@ def xsim_2way_distribution_plots(pivot_langs, lang_set, input_dir, output_dir, p
         plt.clf()
         fig, ax = plt.subplots()
         error_matrices.plot.box(ax=ax)
-        plt.xticks(rotation = 45)
+        plt.xticks(rotation = -45)
         plt.ylabel("xSIM (%)")
         fig.tight_layout()
         output_file_name = '_'.join([lang_set, direction, "xsim_boxplot" + extension])

@@ -18,11 +18,11 @@ SCRIPTS_PATH=$HOME/noise-normalization/src/
 export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
 input_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023/results
-output_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023b/plots
+output_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023/plots
 
-#output_dir=/home/lnishimw/reports/plots/experiment_023b
+#output_dir=/home/lnishimw/reports/plots/experiment_023
 
-transformations_to_remove="eng_fing_Latn eng_leet_Latn eng_spac_Latn"
+#transformations_to_remove="eng_fing_Latn eng_leet_Latn eng_spac_Latn"
 
-python $HOME/noise-normalization/src/laser/plot.py -i $input_dir -o $output_dir -r $transformations_to_remove -p #-n
+python $HOME/noise-normalization/src/laser/plot.py -i $input_dir -o $output_dir -p -n
 # -p (pdf) -n (nway) -r $transformations_to_remove
