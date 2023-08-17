@@ -1,0 +1,30 @@
+#!/bin/bash
+
+#SBATCH --job-name=preprocess      # Job name
+#SBATCH --ntasks=1               # total number of tasks across all nodes
+#SBATCH --cpus-per-task=32       # cpu-cores per task (>1 if multi-threaded tasks)
+#SBATCH --hint=multithread       # we get physical cores not logical
+#SBATCH --time=24:00:00               # Time limit hrs:min:sec
+#SBATCH --output=/scratch/lnishimw/logs/noise-normalization/laser/preprocess/preprocess_%j.log # Standard output and error log
+#SBATCH --array=0
+
+echo "### Running $SLURM_JOB_NAME ###"
+
+source $HOME/.bashrc
+source $HOME/.bash_profile
+source activate laser_env
+
+SOURCE_VOCAB=/home/lnishimw/scratch/LASER/models/laser2.cvocab
+TARGET_VOCAB=/home/lnishimw/scratch/models/checkpoints/bert-base-cased/vocab.txt
+DATA_DIR=/home/lnishimw/scratch/datasets/oscar/mini/4M/
+SOURCE_LANG=laserstd
+TARGET_LANG=bertstd
+TOK_DIR=$DATA_DIR/tok/$SOURCE_LANG-$TARGET_LANG
+BIN_DIR=$DATA_DIR/bin/$SOURCE_LANG-$TARGET_LANG
+
+fairseq-preprocess --source-lang $SOURCE_LANG --target-lang $TARGET_LANG \
+    --trainpref $TOK_DIR/train \
+    --destdir $BIN_DIR \
+    --srcdict $SOURCE_VOCAB \
+    --tgtdict $TARGET_VOCAB \
+    --dataset-impl cached
