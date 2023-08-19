@@ -22,9 +22,12 @@ source $HOME/.bash_profile
 source activate laser_env
 
 TEACHER_MODEL=$LASER/models/laser2.pt
+STUDENT_MODEL=$MODELS/checkpoints/bert-base-cased/pytorch_model.bin
 EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_024
 OUTPUT_DIR=$EXPERIMENT_DIR/models
 CONFIG_PATH=$EXPERIMENT_DIR/train-config.json
+
+echo "Training student model..."
 
 CUDA_VISIBLE_DEVICES=0 fairseq-train \
     $CONFIG_PATH \
@@ -36,6 +39,7 @@ CUDA_VISIBLE_DEVICES=0 fairseq-train \
     --sentemb-criterion maxpool \
     --prepend-bos  \
     --criterion encoder_similarity \
+    --mse \ # MSE loss instead of cosine
     --save-dir $OUTPUT_DIR \
     --optimizer adam  \
     --adam-betas '(0.9,0.98)'  \
@@ -49,10 +53,11 @@ CUDA_VISIBLE_DEVICES=0 fairseq-train \
     --max-epoch 50 \
     --left-pad-source False \
     --left-pad-target True \
-    --encoder-embed-dim 1024 \
-    --encoder-layers 12 \
-    --encoder-ffn-embed-dim 2048 \
-    --encoder-attention-heads 4 \
+    --encoder-embed-dim 768 \ # BERT-like
+    --encoder-layers 12 \ # BERT-like
+    --encoder-ffn-embed-dim 3072 \ # BERT-like
+    --encoder-attention-heads 12 \ # BERT-like
+    --tokens-per-sample 512 \ # BERT-like
     --decoder-embed-dim 1 \
     --decoder-layers 1 \
     --decoder-embed-dim 1 \
@@ -63,9 +68,9 @@ CUDA_VISIBLE_DEVICES=0 fairseq-train \
     --save-interval-updates 30000 \
     --disable-validation \
     --teacher-checkpoint-path $TEACHER_MODEL \
-    --lambda-self 1.0 \
-    --lambda-mask 0.09 \
+    --student-checkpoint-path $STUDENT_MODEL \
+    --lambda-self 0 \
+    --lambda-mask 0 \
     --lambda-distil 1.0 \
-    --student-teacher-config "self:laserstd-bertstd,distil:laserstd-bertugc" \
-    --joint-weighting-alpha 0.09
-
+    --student-teacher-config "distil:laserstd-bertstd" \
+echo "Done..."
