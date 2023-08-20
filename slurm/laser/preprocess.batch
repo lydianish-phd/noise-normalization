@@ -13,21 +13,21 @@ source $HOME/.bashrc
 source $HOME/.bash_profile
 source activate laser_env
 
-SOURCE_VOCAB=/home/lnishimw/scratch/LASER/models/laser2.cvocab
-TARGET_VOCAB=/home/lnishimw/scratch/models/checkpoints/bert-base-cased/bert.cvocab
+STUDENT_VOCAB=/home/lnishimw/scratch/models/checkpoints/bert-base-cased/bert.cvocab
+TEACHER_VOCAB=/home/lnishimw/scratch/LASER/models/laser2.cvocab
 DATA_DIR=/home/lnishimw/scratch/datasets/oscar/mini/4M/
-SOURCE_LANG=laserstd
+TEACHER_LANG=laserstd
 
-for TARGET_LANG in "bertstd bertugc"
+for STUDENT_LANG in "bertstd bertugc"
 do
-    TOK_DIR=$DATA_DIR/tok/$SOURCE_LANG-$TARGET_LANG
-    BIN_DIR=$DATA_DIR/bin/$SOURCE_LANG-$TARGET_LANG
+    TOK_DIR=$DATA_DIR/tok/$STUDENT_LANG-$TEACHER_LANG
+    BIN_DIR=$DATA_DIR/bin/$STUDENT_LANG-$TEACHER_LANG
 
-    fairseq-preprocess --source-lang $SOURCE_LANG --target-lang $TARGET_LANG \
+    fairseq-preprocess --source-lang $STUDENT_LANG --target-lang $TEACHER_LANG \
         --trainpref $TOK_DIR/train \
         --destdir $BIN_DIR \
-        --srcdict $SOURCE_VOCAB \
-        --tgtdict $TARGET_VOCAB \
+        --srcdict $STUDENT_VOCAB \
+        --tgtdict $TEACHER_VOCAB \
         --dataset-impl cached \
         --workers 16
 done
