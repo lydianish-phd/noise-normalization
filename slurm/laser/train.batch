@@ -31,7 +31,7 @@ echo "Training student model..."
 
 CUDA_VISIBLE_DEVICES=0 fairseq-train \
     $CONFIG_PATH \
-    --user-dir examples/nllb/laser_distillation \
+    --user-dir $FAIRSEQ/examples/nllb/laser_distillation \
     --log-interval 100  \
     --log-format simple \
     --task laser_distillation \
@@ -39,7 +39,7 @@ CUDA_VISIBLE_DEVICES=0 fairseq-train \
     --sentemb-criterion maxpool \
     --prepend-bos  \
     --criterion encoder_similarity \
-    --mse \ # MSE loss instead of cosine
+    --mse \
     --save-dir $OUTPUT_DIR \
     --optimizer adam  \
     --adam-betas '(0.9,0.98)'  \
@@ -53,11 +53,11 @@ CUDA_VISIBLE_DEVICES=0 fairseq-train \
     --max-epoch 50 \
     --left-pad-source False \
     --left-pad-target True \
-    --encoder-embed-dim 768 \ # BERT-like
-    --encoder-layers 12 \ # BERT-like
-    --encoder-ffn-embed-dim 3072 \ # BERT-like
-    --encoder-attention-heads 12 \ # BERT-like
-    --tokens-per-sample 512 \ # BERT-like
+    --encoder-embed-dim 768 \
+    --encoder-layers 12 \
+    --encoder-ffn-embed-dim 3072 \
+    --encoder-attention-heads 12 \
+    --tokens-per-sample 512 \
     --decoder-embed-dim 1 \
     --decoder-layers 1 \
     --decoder-embed-dim 1 \
@@ -72,5 +72,6 @@ CUDA_VISIBLE_DEVICES=0 fairseq-train \
     --lambda-self 0 \
     --lambda-mask 0 \
     --lambda-distil 1.0 \
-    --student-teacher-config "distil:laserstd-bertstd" \
+    --student-teacher-config "distil:laserstd-bertstd" 
+
 echo "Done..."
