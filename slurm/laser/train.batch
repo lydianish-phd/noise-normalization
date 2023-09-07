@@ -3,7 +3,6 @@
 #SBATCH --job-name=train      # Job name
 #SBATCH --nodes=1                # node count
 #SBATCH --ntasks=3               # total number of tasks across all nodes
-##SBATCH --cpus-per-task=16       # cpu-cores per task (>1 if multi-threaded tasks)
 #SBATCH --partition=almanach          # Name of the partition
 #SBATCH --account=almanach        # GPU nodes are only available in gpu partition
 #SBATCH --gres=gpu:rtx8000:3        # GPU nodes are only available in gpu partition
