@@ -3,8 +3,8 @@
 #SBATCH --job-name=train      # Job name
 #SBATCH --nodes=1                # node count
 #SBATCH --ntasks=3               # total number of tasks across all nodes
-#SBATCH --partition=almanach          # Name of the partition
-#SBATCH --account=almanach        # GPU nodes are only available in gpu partition
+#SBATCH --partition=gpu          # Name of the partition
+##SBATCH --account=almanach        # GPU nodes are only available in gpu partition
 #SBATCH --gres=gpu:rtx8000:3        # GPU nodes are only available in gpu partition
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=48:00:00                # Time limit hrs:min:sec
@@ -19,7 +19,7 @@ module load cuda/10.2
 
 source $HOME/.bashrc 
 source $HOME/.bash_profile
-source activate laser_env_bis
+source activate laser_env
 
 # to be able to use fairseq files
 #FAIRSEQ_PATH=$SCRATCH/nllb/fairseq/
@@ -30,6 +30,7 @@ TEACHER_MODEL=$LASER/models/laser2.pt
 STUDENT_MODEL=$MODELS/checkpoints/bert-base-cased/pytorch_model.bin
 EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_024
 OUTPUT_DIR=$EXPERIMENT_DIR/models
+TENSORBOARD_DIR=$EXPERIMENT_DIR/tensorboard
 CONFIG_PATH=$EXPERIMENT_DIR/train-config.json
 
 
@@ -78,6 +79,7 @@ fairseq-train \
     --lambda-mask 0 \
     --lambda-distil 1.0 \
     --student-teacher-config "distil:bertstd-laserstd" \
+    --tensorboard-logdir $TENSORBOARD_DIR
 
 echo "Done..."
 
