@@ -33,7 +33,6 @@ OUTPUT_DIR=$EXPERIMENT_DIR/models
 TENSORBOARD_DIR=$EXPERIMENT_DIR/tensorboard
 CONFIG_PATH=$EXPERIMENT_DIR/train-config.json
 
-
 echo "Training student model..."
 
 fairseq-train \
