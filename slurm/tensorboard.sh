@@ -1,6 +1,6 @@
 #!/bin/bash
 
-EXPERIMENT_PATH=$SCRATCH/experiments/noise-normalization/corrector/experiment_021
-TENSORBOARD_DIR=$EXPERIMENT_PATH/models/runs/
+EXPERIMENT_PATH=$SCRATCH/experiments/noise-normalization/laser/$1
+TENSORBOARD_DIR=$EXPERIMENT_PATH/tensorboard
 
 tensorboard --logdir=$TENSORBOARD_DIR

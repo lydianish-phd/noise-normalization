@@ -28,7 +28,7 @@ export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 
 TEACHER_MODEL=$LASER/models/laser2.pt
 STUDENT_MODEL=$MODELS/checkpoints/bert-base-cased/pytorch_model.bin
-EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_024
+EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_024b
 OUTPUT_DIR=$EXPERIMENT_DIR/models
 TENSORBOARD_DIR=$EXPERIMENT_DIR/tensorboard
 CONFIG_PATH=$EXPERIMENT_DIR/train-config.json
@@ -66,7 +66,6 @@ fairseq-train \
     --encoder-attention-heads 12 \
     --decoder-embed-dim 1 \
     --decoder-layers 1 \
-    --decoder-embed-dim 1 \
     --decoder-ffn-embed-dim 1 \
     --decoder-attention-heads 1 \
     --decoder-lang-embed-dim 1 \
@@ -77,8 +76,9 @@ fairseq-train \
     --lambda-self 0 \
     --lambda-mask 0 \
     --lambda-distil 1.0 \
-    --student-teacher-config "distil:bertstd-laserstd" \
-    --tensorboard-logdir $TENSORBOARD_DIR
+    --student-teacher-config "distil:bertugc-laserstd,distil:bertstd-laserstd" \
+    --tensorboard-logdir $TENSORBOARD_DIR \
+    --student-checkpoint-path $STUDENT_MODEL \
 
 echo "Done..."
 
