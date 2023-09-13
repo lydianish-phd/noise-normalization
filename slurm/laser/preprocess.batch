@@ -14,20 +14,28 @@ source $HOME/.bash_profile
 source activate laser_env
 
 STUDENT_VOCAB=/home/lnishimw/scratch/models/checkpoints/bert-base-cased/bert.cvocab
+STUDENT_PRETOK_VOCAB=/home/lnishimw/scratch/datasets/oscar/mini/4M/bin/charbertugc-charbertstd/dict.charbertugc.txt # joint std and ugc vocab
 TEACHER_VOCAB=/home/lnishimw/scratch/LASER/models/laser2.cvocab
-DATA_DIR=/home/lnishimw/scratch/datasets/oscar/mini/4M/
+
 TEACHER_LANG=laserstd
 STUDENT_LANG[0]=charbertstd
 STUDENT_LANG[1]=charbertugc
 
+DATA_DIR=/home/lnishimw/scratch/datasets/oscar/mini/4M
 TOK_DIR=$DATA_DIR/tok/${STUDENT_LANG[$SLURM_ARRAY_TASK_ID]}-$TEACHER_LANG
-BIN_DIR=$DATA_DIR/bin/${STUDENT_LANG[$SLURM_ARRAY_TASK_ID]}-$TEACHER_LANG
+BIN_DIR=$DATA_DIR/bin2/${STUDENT_LANG[$SLURM_ARRAY_TASK_ID]}-$TEACHER_LANG
+
+echo "Creating dictionary and binarizing data..."
 
 fairseq-preprocess --source-lang ${STUDENT_LANG[$SLURM_ARRAY_TASK_ID]} --target-lang $TEACHER_LANG \
     --trainpref $TOK_DIR/train \
     --destdir $BIN_DIR \
     --tgtdict $TEACHER_VOCAB \
+    --srcdict $STUDENT_PRETOK_VOCAB \
     --dataset-impl cached \
-    --workers 16
+    --workers 16 \
+
+echo "Done..."
 
 #   --srcdict $STUDENT_VOCAB \
+#   --srcdict $STUDENT_PRETOK_VOCAB \

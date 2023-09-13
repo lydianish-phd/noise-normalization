@@ -57,8 +57,6 @@ fairseq-train \
     --dropout 0.3 \
     --max-tokens 2000 \
     --max-epoch 50 \
-    --max-source-positions 512 \
-    --max-target-positions 1024 \
     --student-bpe-symbol none \
     --left-pad-source False \
     --left-pad-target True \
@@ -69,7 +67,6 @@ fairseq-train \
     --encoder-attention-heads 12 \
     --decoder-embed-dim 1 \
     --decoder-layers 1 \
-    --decoder-embed-dim 1 \
     --decoder-ffn-embed-dim 1 \
     --decoder-attention-heads 1 \
     --decoder-lang-embed-dim 1 \
@@ -80,7 +77,7 @@ fairseq-train \
     --lambda-self 0 \
     --lambda-mask 0 \
     --lambda-distil 1.0 \
-    --student-teacher-config "distil:charbertstd-laserstd" \
+    --student-teacher-config "distil:charbertugc-laserstd,distil:charbertstd-laserstd" \
     --tensorboard-logdir $TENSORBOARD_DIR \
 
 echo "Done..."
