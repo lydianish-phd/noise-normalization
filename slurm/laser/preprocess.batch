@@ -23,7 +23,7 @@ STUDENT_LANG[1]=charbertugc
 
 DATA_DIR=/home/lnishimw/scratch/datasets/oscar/mini/4M
 TOK_DIR=$DATA_DIR/tok/${STUDENT_LANG[$SLURM_ARRAY_TASK_ID]}-$TEACHER_LANG
-BIN_DIR=$DATA_DIR/bin2/${STUDENT_LANG[$SLURM_ARRAY_TASK_ID]}-$TEACHER_LANG
+BIN_DIR=$DATA_DIR/bin/${STUDENT_LANG[$SLURM_ARRAY_TASK_ID]}-$TEACHER_LANG
 
 echo "Creating dictionary and binarizing data..."
 
