@@ -36,14 +36,14 @@ MODEL_NAME[4]=character-bert-student-init
 TOKENIZER[4]=character-bert
 MODEL_PATH[4]=$EXPERIMENTS/noise-normalization/laser/experiment_024d/models/checkpoint_last.pt
 
-EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025
+EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025b
 OUTPUT_DIR=$EXPERIMENT_DIR/embeddings/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
 
-# INPUT_DIR=$LASER/data/flores200/dev
-# INPUT_FILE_NAME=eng_Latn.dev
+INPUT_DIR=$LASER/data/flores200/devtest
+INPUT_FILE_NAME=eng_Latn.devtest
 
-INPUT_DIR=$DATASETS/lexnorm2015/test
-INPUT_FILE_NAME=test.uncased.raw.src # .src or .ref
+# INPUT_DIR=$DATASETS/lexnorm2015/train
+# INPUT_FILE_NAME=train.uncased.raw.ref # .src or .ref
 
 INPUT_FILE=$INPUT_DIR/$INPUT_FILE_NAME
 
