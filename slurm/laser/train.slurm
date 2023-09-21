@@ -2,41 +2,41 @@
 
 #SBATCH --job-name=train      # Job name
 #SBATCH --account=rnh@v100
-#SBATCH --nodes=1		# node count
-#SBATCH --ntasks=1               # total number of tasks across all nodes
-#SBATCH --gres=gpu:1        # GPU nodes are only available in gpu partition
+#SBATCH --nodes=2		# node count
+#SBATCH --ntasks=8               # total number of tasks across all nodes
+#SBATCH --gres=gpu:4        # GPU nodes are only available in gpu partition
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
 #SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/train_%j.log # Standard output and error log
 
 echo "### Running $SLURM_JOB_NAME ###"
 
-set -x
-
 module purge
-module load pytorch-gpu/py3/1.10.1
+module load cpuarch/amd pytorch-gpu/py3/1.10.0-AMD
 
 source $HOME/.bashrc 
 source $HOME/.bash_profile
 
-export TORCH_CUDA_ARCH_LIST="8.6"
-export CUDA_HOME='/gpfslocalsys/cuda/11.2'
+set -e
+
+#export TORCH_CUDA_ARCH_LIST="7.0;8.0"
 #export FORCE_CUDA=1
 
 # to be able to use fairseq files
 FAIRSEQ_PATH=$HOME/fairseq/
 export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 
-cd $FAIRSEQ_PATH
-#pip install setuptools
-pip install --user --no-cache-dir --editable .
-python setup.py build_ext --inplace
+#cd $FAIRSEQ_PATH
+#pip install --user --no-cache-dir --editable .
+#python setup.py build_ext --inplace
+#pip install --user --no-cache-dir fairscale numpy==1.21.2
 
 
 TEACHER_MODEL=$WORK/models/laser2/laser2.pt
-STUDENT_MODEL=$WORK/models/bert-base-cased/pytorch_model.bin
-EXPERIMENT_DIR=$SCRATCH/experiments/noise-normalization/laser/experiment_024
+STUDENT_MODEL=$WORK/models/roberta-base/pytorch_model.bin
+EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_024
 OUTPUT_DIR=$EXPERIMENT_DIR/models
+TENSORBOARD_DIR=$EXPERIMENT_DIR/tensorboard
 CONFIG_PATH=$EXPERIMENT_DIR/train-config.json
 
 
@@ -60,11 +60,11 @@ fairseq-train \
     --lr 0.0001 \
     --warmup-updates 1000 \
     --clip-norm 5 \
-    --update-freq 4 \
+    --update-freq 1 \
     --dropout 0.3 \
-    --max-tokens 1400 \
+    --max-tokens 4000 \
     --max-epoch 50 \
-    --tokens-per-sample 512 \
+    --student-bpe-symbol roberta \
     --left-pad-source False \
     --left-pad-target True \
     --encoder-embed-dim 768 \
@@ -84,6 +84,9 @@ fairseq-train \
     --lambda-self 0 \
     --lambda-mask 0 \
     --lambda-distil 1.0 \
-    --student-teacher-config "distil:bertstd-laserstd" \
+    --student-teacher-config "distil:robertaugc-laserstd,distil:robertastd-laserstd" \
+    --tensorboard-logdir $TENSORBOARD_DIR \
 
 echo "Done..."
+
+#     --student-checkpoint-path $STUDENT_MODEL \
