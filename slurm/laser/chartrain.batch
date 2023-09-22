@@ -2,10 +2,10 @@
 
 #SBATCH --job-name=chartrain      # Job name
 #SBATCH --nodes=1                # node count
-#SBATCH --ntasks=1               # total number of tasks across all nodes
+#SBATCH --ntasks=3               # total number of tasks across all nodes
 #SBATCH --partition=almanach          # Name of the partition
 #SBATCH --account=almanach        # GPU nodes are only available in gpu partition
-#SBATCH --gres=gpu:rtx8000:1        # GPU nodes are only available in gpu partition
+#SBATCH --gres=gpu:rtx8000:3        # GPU nodes are only available in gpu partition
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=48:00:00                # Time limit hrs:min:sec
 #SBATCH --output=/scratch/lnishimw/logs/noise-normalization/laser/train/train_%j.log # Standard output and error log
@@ -57,7 +57,7 @@ fairseq-train \
     --dropout 0.3 \
     --max-tokens 4000 \
     --max-epoch 50 \
-    --student-bpe-symbol char \
+    --student-bpe-symbol _EOW \
     --left-pad-source False \
     --left-pad-target True \
     --encoder-character-embeddings \
