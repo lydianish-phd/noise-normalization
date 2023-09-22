@@ -7,7 +7,8 @@
 #SBATCH --gres=gpu:4        # GPU nodes are only available in gpu partition
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
-#SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/chartrain_%j.log # Standard output and error log
+#SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/chartrain/chartrain_%j.log # Standard output and error log
+#SBATCH --array=0-1
 
 echo "### Running $SLURM_JOB_NAME ###"
 
@@ -24,10 +25,13 @@ FAIRSEQ_PATH=$HOME/fairseq/
 export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 
 TEACHER_MODEL=$WORK/models/laser2/laser2.pt
-STUDENT_MODEL=$WORK/models/roberta-base/pytorch_model.bin
-EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_024c
-OUTPUT_DIR=$EXPERIMENT_DIR/models
-TENSORBOARD_DIR=$EXPERIMENT_DIR/tensorboard
+
+STUDENT_MODEL[0]=None
+STUDENT_MODEL[1]=$WORK/models/roberta-base/pytorch_model.bin
+
+EXPERIMENT_NUM[0]="024c"
+EXPERIMENT_NUM[1]="024d"
+EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_${EXPERIMENT_NUM[$SLURM_ARRAY_TASK_ID]}
 CONFIG_PATH=$EXPERIMENT_DIR/train-config.json
 
 echo "Training student model..."
@@ -70,6 +74,7 @@ fairseq-train \
     --ddp-backend=no_c10d \
     --save-interval-updates 30000 \
     --disable-validation \
+    --student-checkpoint-path ${STUDENT_MODEL[$SLURM_ARRAY_TASK_ID]} \
     --teacher-checkpoint-path $TEACHER_MODEL \
     --lambda-self 0 \
     --lambda-mask 0 \
@@ -78,5 +83,3 @@ fairseq-train \
     --tensorboard-logdir $TENSORBOARD_DIR \
 
 echo "Done..."
-
-#     --student-checkpoint-path $STUDENT_MODEL \
