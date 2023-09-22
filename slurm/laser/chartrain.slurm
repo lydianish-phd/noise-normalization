@@ -84,5 +84,6 @@ fairseq-train \
     --lambda-distil 1.0 \
     --student-teacher-config "distil:charobertaugc-laserstd,distil:charobertastd-laserstd" \
     --tensorboard-logdir $TENSORBOARD_DIR \
+#    --distributed-port 12345
 
 echo "Done..."
