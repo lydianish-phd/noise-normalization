@@ -2,12 +2,12 @@
 
 #SBATCH --job-name=chartrain      # Job name
 #SBATCH --account=rnh@v100
-#SBATCH --nodes=2		# node count
-#SBATCH --ntasks=8               # total number of tasks across all nodes
+#SBATCH --nodes=1		# node count
+#SBATCH --ntasks=4               # total number of tasks across all nodes
 #SBATCH --gres=gpu:4        # GPU nodes are only available in gpu partition
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
-#SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/train_%j.log # Standard output and error log
+#SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/chartrain_%j.log # Standard output and error log
 
 echo "### Running $SLURM_JOB_NAME ###"
 
@@ -16,7 +16,6 @@ module load cpuarch/amd pytorch-gpu/py3/1.10.0-AMD
 
 source $HOME/.bashrc 
 source $HOME/.bash_profile
-source activate laser_env
 
 set -e
 
@@ -25,8 +24,8 @@ set -e
 FAIRSEQ_PATH=$SCRATCH/fairseq/
 export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 
-TEACHER_MODEL=$LASER/models/laser2.pt
-STUDENT_MODEL=$MODELS/checkpoints/roberta-base/pytorch_model.bin
+TEACHER_MODEL=$WORK/models/laser2/laser2.pt
+STUDENT_MODEL=$WORK/models/roberta-base/pytorch_model.bin
 EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_024c
 OUTPUT_DIR=$EXPERIMENT_DIR/models
 TENSORBOARD_DIR=$EXPERIMENT_DIR/tensorboard

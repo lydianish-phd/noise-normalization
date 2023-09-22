@@ -55,7 +55,7 @@ fairseq-train \
     --clip-norm 5 \
     --update-freq 1 \
     --dropout 0.3 \
-    --max-tokens 4000 \
+    --max-tokens 14000 \
     --max-epoch 50 \
     --student-bpe-symbol _EOW \
     --left-pad-source False \
