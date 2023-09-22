@@ -34,6 +34,9 @@ EXPERIMENT_NUM[1]="024d"
 EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_${EXPERIMENT_NUM[$SLURM_ARRAY_TASK_ID]}
 CONFIG_PATH=$EXPERIMENT_DIR/train-config.json
 
+OUTPUT_DIR=$EXPERIMENT_DIR/models
+TENSORBOARD_DIR=$EXPERIMENT_DIR/tensorboard
+
 echo "Training student model..."
 
 fairseq-train \
