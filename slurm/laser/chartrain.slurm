@@ -20,8 +20,7 @@ source $HOME/.bash_profile
 set -e
 
 # to be able to use fairseq files
-#FAIRSEQ_PATH=$SCRATCH/nllb/fairseq/
-FAIRSEQ_PATH=$SCRATCH/fairseq/
+FAIRSEQ_PATH=$HOME/fairseq/
 export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 
 TEACHER_MODEL=$WORK/models/laser2/laser2.pt

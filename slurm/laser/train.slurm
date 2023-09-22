@@ -2,8 +2,8 @@
 
 #SBATCH --job-name=train      # Job name
 #SBATCH --account=rnh@v100
-#SBATCH --nodes=2		# node count
-#SBATCH --ntasks=8               # total number of tasks across all nodes
+#SBATCH --nodes=1		# node count
+#SBATCH --ntasks=4               # total number of tasks across all nodes
 #SBATCH --gres=gpu:4        # GPU nodes are only available in gpu partition
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
@@ -19,18 +19,9 @@ source $HOME/.bash_profile
 
 set -e
 
-#export TORCH_CUDA_ARCH_LIST="7.0;8.0"
-#export FORCE_CUDA=1
-
 # to be able to use fairseq files
 FAIRSEQ_PATH=$HOME/fairseq/
 export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
-
-#cd $FAIRSEQ_PATH
-#pip install --user --no-cache-dir --editable .
-#python setup.py build_ext --inplace
-#pip install --user --no-cache-dir fairscale numpy==1.21.2
-
 
 TEACHER_MODEL=$WORK/models/laser2/laser2.pt
 STUDENT_MODEL=$WORK/models/roberta-base/pytorch_model.bin
@@ -38,7 +29,6 @@ EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_024
 OUTPUT_DIR=$EXPERIMENT_DIR/models
 TENSORBOARD_DIR=$EXPERIMENT_DIR/tensorboard
 CONFIG_PATH=$EXPERIMENT_DIR/train-config.json
-
 
 echo "Training student model..."
 
