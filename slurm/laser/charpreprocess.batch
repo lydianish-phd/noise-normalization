@@ -16,7 +16,6 @@ source activate laser_env
 set -xe
 
 # to be able to use fairseq files
-#FAIRSEQ_PATH=$SCRATCH/nllb/fairseq/
 FAIRSEQ_PATH=$SCRATCH/fairseq
 export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 
@@ -26,7 +25,7 @@ TEACHER_LANG=laserstd
 STUDENT_LANG[0]=charobertastd
 STUDENT_LANG[1]=charobertaugc
 
-DATA_DIR=$DATASETS/oscar/mini/4M
+DATA_DIR=$DATASETS/oscar/mini/4Mclean
 
 echo "Creating joint dictionary from standard and UGC data..."
 

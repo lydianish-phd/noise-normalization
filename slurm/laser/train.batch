@@ -22,7 +22,6 @@ source activate laser_env
 set -x
 
 # to be able to use fairseq files
-#FAIRSEQ_PATH=$SCRATCH/nllb/fairseq/
 FAIRSEQ_PATH=$SCRATCH/fairseq/
 export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 
