@@ -8,7 +8,7 @@
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
 #SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/train/train_%j.log # Standard output and error log
-#SBATCH --array=0-1
+#SBATCH --array=0
 
 echo "### Running $SLURM_JOB_NAME ###"
 
@@ -26,7 +26,7 @@ export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 
 TEACHER_MODEL=$WORK/models/laser2/laser2.pt
 
-STUDENT_MODEL[0]=None
+STUDENT_MODEL[0]=""
 STUDENT_MODEL[1]=$WORK/models/roberta-base/pytorch_model.bin
 
 EXPERIMENT_NUM[0]="024"
@@ -37,7 +37,7 @@ CONFIG_PATH=$EXPERIMENT_DIR/train-config.json
 OUTPUT_DIR=$EXPERIMENT_DIR/models
 TENSORBOARD_DIR=$EXPERIMENT_DIR/tensorboard
 
-echo "Training student model..."
+echo "Training student model $SLURM_ARRAY_TASK_ID..."
 
 fairseq-train \
     $CONFIG_PATH \
@@ -77,12 +77,12 @@ fairseq-train \
     --ddp-backend=no_c10d \
     --save-interval-updates 30000 \
     --disable-validation \
-    --student-checkpoint-path ${STUDENT_MODEL[$SLURM_ARRAY_TASK_ID]} \
     --teacher-checkpoint-path $TEACHER_MODEL \
     --lambda-self 0 \
     --lambda-mask 0 \
     --lambda-distil 1.0 \
     --student-teacher-config "distil:robertaugc-laserstd,distil:robertastd-laserstd" \
     --tensorboard-logdir $TENSORBOARD_DIR \
+#    --student-checkpoint-path ${STUDENT_MODEL[$SLURM_ARRAY_TASK_ID]} \
 
 echo "Done..."

@@ -2,13 +2,14 @@
 
 #SBATCH --job-name=chartrain      # Job name
 #SBATCH --account=rnh@v100
-#SBATCH --nodes=1		# node count
-#SBATCH --ntasks=4               # total number of tasks across all nodes
+#SBATCH --nodes=2		# node count
+#SBATCH --ntasks-per-node=4               # total number of tasks across all nodes
 #SBATCH --gres=gpu:4        # GPU nodes are only available in gpu partition
+#SBATCH --cpus-per-task=10	# number of cores per task (4x10 = 40 cores, or all the cores)
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
 #SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/chartrain/chartrain_%j.log # Standard output and error log
-#SBATCH --array=0-1
+#SBATCH --array=1
 
 echo "### Running $SLURM_JOB_NAME ###"
 
@@ -26,6 +27,9 @@ export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 
 TEACHER_MODEL=$WORK/models/laser2/laser2.pt
 
+PORT[0]="12345"
+PORT[1]="12346"
+
 STUDENT_MODEL[0]=None
 STUDENT_MODEL[1]=$WORK/models/roberta-base/pytorch_model.bin
 
@@ -37,9 +41,9 @@ CONFIG_PATH=$EXPERIMENT_DIR/train-config.json
 OUTPUT_DIR=$EXPERIMENT_DIR/models
 TENSORBOARD_DIR=$EXPERIMENT_DIR/tensorboard
 
-echo "Training student model..."
+echo "Training student model $SLURM_ARRAY_TASK_ID..."
 
-fairseq-train \
+srun fairseq-train \
     $CONFIG_PATH \
     --user-dir $FAIRSEQ_PATH/examples/nllb/laser_distillation \
     --log-interval 100  \
@@ -77,13 +81,13 @@ fairseq-train \
     --ddp-backend=no_c10d \
     --save-interval-updates 30000 \
     --disable-validation \
-    --student-checkpoint-path ${STUDENT_MODEL[$SLURM_ARRAY_TASK_ID]} \
     --teacher-checkpoint-path $TEACHER_MODEL \
     --lambda-self 0 \
     --lambda-mask 0 \
     --lambda-distil 1.0 \
     --student-teacher-config "distil:charobertaugc-laserstd,distil:charobertastd-laserstd" \
     --tensorboard-logdir $TENSORBOARD_DIR \
-#    --distributed-port 12345
+    --distributed-port ${PORT[$SLURM_ARRAY_TASK_ID]} \
+    --student-checkpoint-path ${STUDENT_MODEL[$SLURM_ARRAY_TASK_ID]} \
 
 echo "Done..."
