@@ -9,9 +9,9 @@ from umap import UMAP
 import pandas as pd
 import seaborn as sns
 
-experiment_dir = "/home/lnishimw/scratch/experiments/noise-normalization/laser/experiment_025"
+experiment_dir = "/home/lnishimw/scratch/experiments/noise-normalization/laser/experiment_025b"
 teacher_model = "laser"
-gold_file_name = "eng_Latn.dev.bin"
+gold_file_name = "train.uncased.raw.ref.bin"
 output_dir = os.path.join(experiment_dir, "plots")
 os.makedirs(output_dir, exist_ok=True)
 
@@ -35,9 +35,9 @@ def read_embeddings(input_file, dim=1024, normalized=True):
 input_gold_file = os.path.join(input_dir, teacher_model, gold_file_name)
 X_gold = read_embeddings(input_gold_file, normalized=True)
 
-X_pca = PCA(n_components=2, random_state=seed).fit(X_gold)
-X_umap = UMAP(n_components=2, init='random', random_state=seed).fit(X_gold)
-
+X_pca = PCA(n_components=2, random_state=seed)
+X_umap = UMAP(n_components=2, init='random', random_state=seed)
+X_tsne = TSNE(n_components=2, learning_rate='auto', init='pca', perplexity=20, random_state=seed)
 # Reading the other embeddings and computing PCA, UMAP and cosine similarities wrt gold
 N = X_gold.shape[0]
 M = len(models)
@@ -48,17 +48,17 @@ for file in embed_files:
     pca_data = np.empty(shape=(N*M, 2))
     umap_data = np.empty(shape=(N*M, 2))
     for (i, model) in enumerate(models):
-        embeddings = read_embeddings(os.path.join(input_dir, model, file), normalized=True)
-        pca_data[i*N:(i+1)*N] = X_pca.transform(embeddings)
-        umap_data[i*N:(i+1)*N] = X_umap.transform(embeddings)
-        cos_data[i*N:(i+1)*N] = cosine_similarity(embeddings, X_gold).diagonal()
-        all_embeddings[i*N:(i+1)*N] = embeddings
+        all_embeddings[i*N:(i+1)*N] = read_embeddings(os.path.join(input_dir, model, file), normalized=True)
+        #pca_data[i*N:(i+1)*N] = X_pca.transform(embeddings)
+        #umap_data[i*N:(i+1)*N] = X_umap.transform(embeddings)
+        cos_data[i*N:(i+1)*N] = cosine_similarity(all_embeddings[i*N:(i+1)*N], X_gold).diagonal()
+        #all_embeddings[i*N:(i+1)*N] = embeddings
     data[file] = pd.DataFrame(columns=['model', 'cos', 'PCA dim 1', 'PCA dim 2', 'UMAP dim 1', 'UMAP dim 2', 'T-SNE dim 1', 'T-SNE dim 2'])
     data[file]['model'] = np.repeat(models, N)
     data[file]['cos'] = cos_data
-    data[file][['PCA dim 1', 'PCA dim 2']] = pca_data
-    data[file][['UMAP dim 1', 'UMAP dim 2']] = umap_data
-    data[file][['T-SNE dim 1', 'T-SNE dim 2']] = TSNE(n_components=2, learning_rate='auto', init='pca', perplexity=20, random_state=seed).fit_transform(all_embeddings)
+    data[file][['PCA dim 1', 'PCA dim 2']] = X_pca.fit_transform(all_embeddings)
+    data[file][['UMAP dim 1', 'UMAP dim 2']] = X_umap.fit_transform(all_embeddings)
+    data[file][['T-SNE dim 1', 'T-SNE dim 2']] = X_tsne.fit_transform(all_embeddings)
 
 # Cosine similarity plots
 for file in embed_files:    

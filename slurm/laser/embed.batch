@@ -41,19 +41,18 @@ TOKENIZER[4]=char
 MODEL_PATH[4]=$EXPERIMENTS/noise-normalization/laser/experiment_024d/models/checkpoint_last.pt
 VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charobertaugc.txt
 
-EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025
+EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025b
 OUTPUT_DIR=$EXPERIMENT_DIR/embeddings/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
 
-# INPUT_DIR=$DATASETS/lexnorm2015/train
-# INPUT_FILE_NAME=train.uncased.raw.ref # .src or .ref
+INPUT_DIR=$DATASETS/lexnorm2015/train
+FILES="train.uncased.raw.src train.uncased.raw.ref"
 
-INPUT_DIR=$LASER/data/flores200/ugc
-FLORES_FILES="eng_Latn.dev eng_abr2_Latn.dev eng_spac_Latn.dev eng_Latn_ugc.dev"
-#INPUT_FILE_NAME=eng_spac_Latn.dev # eng_abr2_Latn.dev
+# INPUT_DIR=$LASER/data/flores200/ugc
+# FILES="eng_Latn.dev eng_abr2_Latn.dev eng_spac_Latn.dev eng_Latn_ugc.dev"
 
 mkdir -p $OUTPUT_DIR
 
-for INPUT_FILE_NAME in $FLORES_FILES
+for INPUT_FILE_NAME in $FILES
 do
     INPUT_FILE=$INPUT_DIR/$INPUT_FILE_NAME
     OUTPUT_TOK_FILE=$OUTPUT_DIR/$INPUT_FILE_NAME.tok
