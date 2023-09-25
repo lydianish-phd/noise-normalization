@@ -24,5 +24,7 @@ output_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023/plots
 
 #transformations_to_remove="eng_fing_Latn eng_leet_Latn eng_spac_Latn"
 
-python $HOME/noise-normalization/src/laser/xsim_plot.py -i $input_dir -o $output_dir -p -n
+#python $HOME/noise-normalization/src/laser/plot_xsim.py -i $input_dir -o $output_dir -p -n
 # -p (pdf) -n (nway) -r $transformations_to_remove
+
+python $HOME/noise-normalization/src/laser/cosine_plot.py 
