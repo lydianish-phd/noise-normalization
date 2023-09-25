@@ -6,7 +6,7 @@
 #SBATCH --hint=multithread       # we get physical cores not logical
 #SBATCH --time=24:00:00               # Time limit hrs:min:sec
 #SBATCH --output=/scratch/lnishimw/logs/noise-normalization/laser/embed/embed_%j.log # Standard output and error log
-#SBATCH --array=3-4
+#SBATCH --array=0-2
 
 set -e 
 
@@ -47,17 +47,17 @@ OUTPUT_DIR=$EXPERIMENT_DIR/embeddings/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
 # INPUT_DIR=$DATASETS/lexnorm2015/train
 # INPUT_FILE_NAME=train.uncased.raw.ref # .src or .ref
 
-INPUT_FILE=$INPUT_DIR/$INPUT_FILE_NAME
-
-INPUT_DIR=$LASER/data/flores200/dev
+INPUT_DIR=$LASER/data/flores200/ugc
+FLORES_FILES="eng_Latn.dev eng_abr2_Latn.dev eng_spac_Latn.dev eng_Latn_ugc.dev"
 #INPUT_FILE_NAME=eng_spac_Latn.dev # eng_abr2_Latn.dev
 
-for INPUT_FILE_NAME in eng_Latn.dev eng_abr2_Latn.dev eng_spac_Latn.dev
+mkdir -p $OUTPUT_DIR
+
+for INPUT_FILE_NAME in $FLORES_FILES
 do
+    INPUT_FILE=$INPUT_DIR/$INPUT_FILE_NAME
     OUTPUT_TOK_FILE=$OUTPUT_DIR/$INPUT_FILE_NAME.tok
     OUTPUT_EMBED_FILE=$OUTPUT_DIR/$INPUT_FILE_NAME.bin
-
-    mkdir -p $OUTPUT_DIR
 
     echo "Tokenizing input file $INPUT_FILE_NAME..."
 

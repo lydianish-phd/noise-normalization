@@ -27,4 +27,4 @@ output_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023/plots
 #python $HOME/noise-normalization/src/laser/plot_xsim.py -i $input_dir -o $output_dir -p -n
 # -p (pdf) -n (nway) -r $transformations_to_remove
 
-python $HOME/noise-normalization/src/laser/cosine_plot.py 
+python $HOME/noise-normalization/src/laser/plot_embed_space.py 
