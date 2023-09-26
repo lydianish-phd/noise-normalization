@@ -1,0 +1,29 @@
+#!/bin/bash
+
+#SBATCH --job-name=results      # Job name
+#SBATCH --ntasks=1               # total number of tasks across all nodes
+#SBATCH --cpus-per-task=32       # cpu-cores per task (>1 if multi-threaded tasks)
+#SBATCH --hint=multithread       # we get physical cores not logical
+#SBATCH --time=24:00:00               # Time limit hrs:min:sec
+#SBATCH --output=/scratch/lnishimw/logs/noise-normalization/laser/results/results_%j.log # Standard output and error log
+#SBATCH --array=1
+echo "### Running $SLURM_JOB_NAME ###"
+
+source $HOME/.bashrc
+source $HOME/.bash_profile
+source activate pt_env
+
+# to be able to use unique utils file
+SCRIPTS_PATH=$HOME/noise-normalization/src/
+export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
+
+experiment_dir[0]=$EXPERIMENTS/noise-normalization/laser/experiment_025
+gold_file_name[0]="eng_Latn.dev.bin"
+
+experiment_dir[1]=$EXPERIMENTS/noise-normalization/laser/experiment_025b
+gold_file_name[1]="train.uncased.raw.ref.bin"
+
+python $HOME/noise-normalization/src/laser/results.py \
+    -i ${experiment_dir[$SLURM_ARRAY_TASK_ID]}/embeddings \
+    -o ${experiment_dir[$SLURM_ARRAY_TASK_ID]}/results \
+    -g ${gold_file_name[$SLURM_ARRAY_TASK_ID]}
