@@ -6,7 +6,7 @@
 #SBATCH --hint=multithread       # we get physical cores not logical
 #SBATCH --time=24:00:00               # Time limit hrs:min:sec
 #SBATCH --output=/scratch/lnishimw/logs/noise-normalization/laser/plot/plot_%j.log # Standard output and error log
-
+#SBATCH --array=1
 echo "### Running $SLURM_JOB_NAME ###"
 
 source $HOME/.bashrc
@@ -17,12 +17,19 @@ source activate pt_env
 SCRIPTS_PATH=$HOME/noise-normalization/src/
 export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
-input_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023/results
-output_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023/plots
+#input_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023/results
+#output_dir=$EXPERIMENTS/noise-normalization/laser/experiment_023/plots
 
 #output_dir=/home/lnishimw/reports/plots/experiment_023
 
 #transformations_to_remove="eng_fing_Latn eng_leet_Latn eng_spac_Latn"
 
-python $HOME/noise-normalization/src/laser/xsim_plot.py -i $input_dir -o $output_dir -p -n
+#python $HOME/noise-normalization/src/laser/plot_xsim.py -i $input_dir -o $output_dir -p -n
 # -p (pdf) -n (nway) -r $transformations_to_remove
+
+experiment_dir[0]=$EXPERIMENTS/noise-normalization/laser/experiment_025
+experiment_dir[1]=$EXPERIMENTS/noise-normalization/laser/experiment_025b
+
+python $HOME/noise-normalization/src/laser/plot.py \
+    -i ${experiment_dir[$SLURM_ARRAY_TASK_ID]}/results \
+    -o ${experiment_dir[$SLURM_ARRAY_TASK_ID]}/plots

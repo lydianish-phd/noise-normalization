@@ -2,19 +2,23 @@
 
 #SBATCH --job-name=embed      # Job name
 #SBATCH --ntasks=1               # total number of tasks across all nodes
-#SBATCH --cpus-per-task=16       # cpu-cores per task (>1 if multi-threaded tasks)
+#SBATCH --cpus-per-task=32       # cpu-cores per task (>1 if multi-threaded tasks)
 #SBATCH --hint=multithread       # we get physical cores not logical
 #SBATCH --time=24:00:00               # Time limit hrs:min:sec
 #SBATCH --output=/scratch/lnishimw/logs/noise-normalization/laser/embed/embed_%j.log # Standard output and error log
-#SBATCH --array=1
+#SBATCH --array=1-4
 
 set -e 
 
-echo "### Running $SLURM_JOB_NAME ###"
+echo "### Running $SLURM_JOB_NAME $SLURM_ARRAY_TASK_ID ###"
 
 source $HOME/.bashrc
 source $HOME/.bash_profile
 source activate laser_env
+
+# to be able to use fairseq files
+FAIRSEQ_PATH=$SCRATCH/fairseq/
+export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 
 MODEL_NAME[0]=laser
 TOKENIZER[0]=spm
@@ -41,36 +45,42 @@ TOKENIZER[4]=char
 MODEL_PATH[4]=$EXPERIMENTS/noise-normalization/laser/experiment_024d/models/checkpoint_last.pt
 VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charobertaugc.txt
 
+#EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025b
+#INPUT_DIR=$DATASETS/lexnorm2015/train
+#FILES="train.uncased.raw.src train.uncased.raw.ref"
+
 EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025
+INPUT_DIR=$LASER/data/flores200/ugc
+FILES="eng_Latn.dev eng_abr1_Latn.dev eng_abr2_Latn.dev \
+    eng_abr3_Latn.dev eng_case_Latn.dev eng_cont_Latn.dev \
+    eng_dysl_Latn.dev eng_fing_Latn.dev eng_homo_Latn.dev \
+    eng_leet_Latn.dev eng_slng_Latn.dev eng_spac_Latn.dev \
+    eng_spel_Latn.dev eng_week_Latn.dev eng_Latn_ugc.dev"
+
 OUTPUT_DIR=$EXPERIMENT_DIR/embeddings/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
-
-INPUT_DIR=$LASER/data/flores200/dev
-INPUT_FILE_NAME=eng_Latn.dev
-
-# INPUT_DIR=$DATASETS/lexnorm2015/train
-# INPUT_FILE_NAME=train.uncased.raw.ref # .src or .ref
-
-INPUT_FILE=$INPUT_DIR/$INPUT_FILE_NAME
-
-OUTPUT_TOK_FILE=$OUTPUT_DIR/$INPUT_FILE_NAME.tok
-OUTPUT_EMBED_FILE=$OUTPUT_DIR/$INPUT_FILE_NAME.bin
-
 mkdir -p $OUTPUT_DIR
 
-echo "Tokenizing input file..."
+for INPUT_FILE_NAME in $FILES
+do
+    INPUT_FILE=$INPUT_DIR/$INPUT_FILE_NAME
+    OUTPUT_TOK_FILE=$OUTPUT_DIR/$INPUT_FILE_NAME.tok
+    OUTPUT_EMBED_FILE=$OUTPUT_DIR/$INPUT_FILE_NAME.bin
 
-python $HOME/data-preparation/src/tokenizer.py \
-    -i $INPUT_FILE \
-    -o $OUTPUT_TOK_FILE \
-    -t ${TOKENIZER[$SLURM_ARRAY_TASK_ID]}
+    echo "Tokenizing input file $INPUT_FILE_NAME..."
 
-echo "Embedding tokenized input file..."
+    python $HOME/data-preparation/src/tokenizer.py \
+        -i $INPUT_FILE \
+        -o $OUTPUT_TOK_FILE \
+        -t ${TOKENIZER[$SLURM_ARRAY_TASK_ID]}
 
-python $LASER/source/embed.py \
-    --input     $OUTPUT_TOK_FILE        \
-    --encoder   ${MODEL_PATH[$SLURM_ARRAY_TASK_ID]}    \
-    --vocab-file   ${VOCAB_FILE[$SLURM_ARRAY_TASK_ID]}    \
-    --output    $OUTPUT_EMBED_FILE       \
-    --verbose
+    echo "Embedding tokenized input file $INPUT_FILE_NAME..."
 
+    python $LASER/source/embed.py \
+        --input     $OUTPUT_TOK_FILE        \
+        --encoder   ${MODEL_PATH[$SLURM_ARRAY_TASK_ID]}    \
+        --vocab-file   ${VOCAB_FILE[$SLURM_ARRAY_TASK_ID]}    \
+        --output    $OUTPUT_EMBED_FILE       \
+        --verbose
+
+done
 echo "Done..."
