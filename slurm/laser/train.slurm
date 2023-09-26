@@ -5,10 +5,11 @@
 #SBATCH --nodes=1		# node count
 #SBATCH --ntasks=4               # total number of tasks across all nodes
 #SBATCH --gres=gpu:4        # GPU nodes are only available in gpu partition
+#SBATCH --cpus-per-task=10	# number of cores per task (4x10 = 40 cores, or all the cores)
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
 #SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/train/train_%j.log # Standard output and error log
-#SBATCH --array=0
+#SBATCH --array=0-1
 
 echo "### Running $SLURM_JOB_NAME ###"
 
@@ -25,9 +26,7 @@ FAIRSEQ_PATH=$HOME/fairseq/
 export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 
 TEACHER_MODEL=$WORK/models/laser2/laser2.pt
-
-STUDENT_MODEL[0]=""
-STUDENT_MODEL[1]=$WORK/models/roberta-base/pytorch_model.bin
+STUDENT_MODEL=$WORK/models/roberta-base/pytorch_model.bin
 
 EXPERIMENT_NUM[0]="024"
 EXPERIMENT_NUM[1]="024b"
@@ -83,6 +82,6 @@ fairseq-train \
     --lambda-distil 1.0 \
     --student-teacher-config "distil:robertaugc-laserstd,distil:robertastd-laserstd" \
     --tensorboard-logdir $TENSORBOARD_DIR \
-#    --student-checkpoint-path ${STUDENT_MODEL[$SLURM_ARRAY_TASK_ID]} \
+#    --student-checkpoint-path $STUDENT_MODEL \
 
 echo "Done..."

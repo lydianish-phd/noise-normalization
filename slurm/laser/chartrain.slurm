@@ -9,7 +9,7 @@
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
 #SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/chartrain/chartrain_%j.log # Standard output and error log
-#SBATCH --array=1
+#SBATCH --array=0-1
 
 echo "### Running $SLURM_JOB_NAME ###"
 
@@ -26,12 +26,10 @@ FAIRSEQ_PATH=$HOME/fairseq/
 export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 
 TEACHER_MODEL=$WORK/models/laser2/laser2.pt
+STUDENT_MODEL=$WORK/models/roberta-base/pytorch_model.bin
 
 PORT[0]="12345"
 PORT[1]="12346"
-
-STUDENT_MODEL[0]=None
-STUDENT_MODEL[1]=$WORK/models/roberta-base/pytorch_model.bin
 
 EXPERIMENT_NUM[0]="024c"
 EXPERIMENT_NUM[1]="024d"
@@ -88,6 +86,6 @@ srun fairseq-train \
     --student-teacher-config "distil:charobertaugc-laserstd,distil:charobertastd-laserstd" \
     --tensorboard-logdir $TENSORBOARD_DIR \
     --distributed-port ${PORT[$SLURM_ARRAY_TASK_ID]} \
-    --student-checkpoint-path ${STUDENT_MODEL[$SLURM_ARRAY_TASK_ID]} \
+#    --student-checkpoint-path STUDENT_MODEL \
 
 echo "Done..."
