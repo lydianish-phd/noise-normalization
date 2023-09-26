@@ -6,8 +6,8 @@ import seaborn as sns
 def plot_boxplot(data,x,y,filename):
     plt.clf()
     _ = sns.boxplot(data, x=x, y=y) # remove gold
-    plt.ylabel(y + " distance w.r.t. gold")
-    plt.xlabel("models")
+    plt.ylabel(y + " distance w.r.t. laser-gold")
+    plt.xlabel(None)
     plt.savefig(filename)
 
 def plot_scatterplot(data,x,y,hue,filename):
