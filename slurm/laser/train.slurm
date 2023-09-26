@@ -41,7 +41,7 @@ TENSORBOARD_DIR=$EXPERIMENT_DIR/tensorboard
 
 echo "Training student model $SLURM_ARRAY_TASK_ID..."
 
-fairseq-train \
+srun fairseq-train \
     $CONFIG_PATH \
     --user-dir $FAIRSEQ_PATH/examples/nllb/laser_distillation \
     --log-interval 100  \
