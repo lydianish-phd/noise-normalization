@@ -21,7 +21,7 @@ export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 experiment_dir[0]=$EXPERIMENTS/noise-normalization/laser/experiment_025c
 gold_file_name[0]="cleaned.eng_Latn.dev.bin"
 
-experiment_dir[1]=$EXPERIMENTS/noise-normalization/laser/experiment_025d
+experiment_dir[1]=$EXPERIMENTS/noise-normalization/laser/experiment_025f
 gold_file_name[1]="cleaned.train.uncased.raw.ref.bin"
 
 python $HOME/noise-normalization/src/laser/score.py \

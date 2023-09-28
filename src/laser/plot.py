@@ -4,6 +4,7 @@ import pandas as pd
 import seaborn as sns
 
 METRICS = ['checkpoint', 'model', 'cos', 'L1', 'L2']
+MAX_BOXPLOT_GROUPS = 3
 
 def plot_lineplot(data,x,y,filename,src,tgt,hue=None):
     plt.clf()
@@ -109,41 +110,54 @@ if __name__ == "__main__":
     aggregated_checkpoint_files = [ f for f in os.scandir(args.input_dir) if not f.is_dir() ]           
     for file in aggregated_checkpoint_files:
         print("Saving plots for aggregated file", file.name)
+        
+        aggregated_checkpoint_data = pd.read_csv(file.path)
+        n_checkpoints = aggregated_checkpoint_data['checkpoint'].unique().size
 
         if file.name.startswith('gold-'):
-            aggregated_checkpoint_data = pd.read_csv(file.path)
             aggregated_checkpoint_data.drop(aggregated_checkpoint_data[aggregated_checkpoint_data["model"] == "laser-gold"].index, inplace=True)
             print("\t- cosine distance")
-            gold_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-cos') + ".pdf")
-            plot_boxplot_gold(aggregated_checkpoint_data, 'model', 'cos', gold_checkpoint_data_file, hue='checkpoint')
+            if n_checkpoints <= MAX_BOXPLOT_GROUPS:
+                gold_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-cos') + ".pdf")
+                plot_boxplot_gold(aggregated_checkpoint_data, 'model', 'cos', gold_checkpoint_data_file, hue='checkpoint')
+            
             gold_average_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-cos-avg') + ".pdf")
             plot_lineplot_gold(aggregated_checkpoint_data, 'checkpoint', 'cos', gold_average_data_file, hue='model')
             print("\t- manhattan (l1) distance")
-            gold_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-l1') + ".pdf")
-            plot_boxplot_gold(aggregated_checkpoint_data, 'model', 'L1', gold_checkpoint_data_file, hue='checkpoint')
+            if n_checkpoints <= MAX_BOXPLOT_GROUPS:
+                gold_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-l1') + ".pdf")
+                plot_boxplot_gold(aggregated_checkpoint_data, 'model', 'L1', gold_checkpoint_data_file, hue='checkpoint')
+            
             gold_average_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-l1-avg') + ".pdf")
             plot_lineplot_gold(aggregated_checkpoint_data, 'checkpoint', 'L1', gold_average_data_file, hue='model')
             print("\t- euclidian (l2) distance")
-            gold_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-l2') + ".pdf")
-            plot_boxplot_gold(aggregated_checkpoint_data, 'model', 'L2', gold_checkpoint_data_file, hue='checkpoint')
+            if n_checkpoints <= MAX_BOXPLOT_GROUPS:
+                gold_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-l2') + ".pdf")
+                plot_boxplot_gold(aggregated_checkpoint_data, 'model', 'L2', gold_checkpoint_data_file, hue='checkpoint')
+            
             gold_average_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-l2-avg') + ".pdf")
             plot_lineplot_gold(aggregated_checkpoint_data, 'checkpoint', 'L2', gold_average_data_file, hue='model')
 
         if file.name.startswith('paired-'):
-            aggregated_checkpoint_data = pd.read_csv(file.path)
             print("\t- cosine distance")
-            paired_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-cos') + ".pdf")
-            plot_boxplot_paired(aggregated_checkpoint_data, 'model', 'cos', paired_checkpoint_data_file, hue='checkpoint')
+            if n_checkpoints <= MAX_BOXPLOT_GROUPS:
+                paired_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-cos') + ".pdf")
+                plot_boxplot_paired(aggregated_checkpoint_data, 'model', 'cos', paired_checkpoint_data_file, hue='checkpoint')
+            
             paired_average_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-cos-avg') + ".pdf")
             plot_lineplot_paired(aggregated_checkpoint_data, 'checkpoint', 'cos', paired_average_data_file, hue='model')
             print("\t- manhattan (l1) distance")
-            paired_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-l1') + ".pdf")
-            plot_boxplot_paired(aggregated_checkpoint_data, 'model', 'L1', paired_checkpoint_data_file, hue='checkpoint')
+            if n_checkpoints <= MAX_BOXPLOT_GROUPS:
+                paired_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-l1') + ".pdf")
+                plot_boxplot_paired(aggregated_checkpoint_data, 'model', 'L1', paired_checkpoint_data_file, hue='checkpoint')
+            
             paired_average_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-l1-avg') + ".pdf")
             plot_lineplot_paired(aggregated_checkpoint_data, 'checkpoint', 'L1', paired_average_data_file, hue='model')
             print("\t- euclidian (l2) distance")
-            paired_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-l2') + ".pdf")
-            plot_boxplot_paired(aggregated_checkpoint_data, 'model', 'L2', paired_checkpoint_data_file, hue='checkpoint')
+            if n_checkpoints <= MAX_BOXPLOT_GROUPS:
+                paired_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-l2') + ".pdf")
+                plot_boxplot_paired(aggregated_checkpoint_data, 'model', 'L2', paired_checkpoint_data_file, hue='checkpoint')
+            
             paired_average_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-l2-avg') + ".pdf")
             plot_lineplot_paired(aggregated_checkpoint_data, 'checkpoint', 'L2', paired_average_data_file, hue='model')
     print("Done...")

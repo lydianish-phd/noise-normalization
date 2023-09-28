@@ -22,8 +22,18 @@ def read_embeddings(input_file, dim=1024, normalized=True):
         X = normalize(X)
     return X
 
-def display_name(model):
+def model_display_name(model):
     return model.replace("character", "c").replace("-student", "")
+
+def checkpoint_display_name(checkpoint):
+    if checkpoint.isdigit():
+        num = float('{:.3g}'.format(int(checkpoint)))
+        magnitude = 0
+        while abs(num) >= 1000:
+            magnitude += 1
+            num /= 1000.0
+        return '{}{}'.format('{:f}'.format(num).rstrip('0').rstrip('.'), ['', 'K', 'M', 'B', 'T'][magnitude])
+    return checkpoint
 
 if __name__ == "__main__":
     parser = configargparse.ArgParser()
@@ -42,7 +52,7 @@ if __name__ == "__main__":
         
         input_dir = os.path.join(args.input_dir, checkpoint)
         models = [ f.name for f in os.scandir(input_dir) if f.is_dir() ]
-        model_names = [ display_name(m) for m in models ]
+        model_names = [ model_display_name(m) for m in models ]
         embed_files = [ f.name for f in os.scandir(os.path.join(input_dir, args.teacher_model)) if f.name.endswith(".bin")]
 
         X_pca = PCA(n_components=2, random_state=seed)
@@ -70,7 +80,7 @@ if __name__ == "__main__":
                 l1_data[i*N:(i+1)*N] = paired_manhattan_distances(all_embeddings[i*N:(i+1)*N], X_gold)
                 l2_data[i*N:(i+1)*N] = paired_euclidean_distances(all_embeddings[i*N:(i+1)*N], X_gold)
             data[file] = pd.DataFrame(columns=METRICS+SPACE_VIZ)
-            data[file]['checkpoint'] = np.repeat(checkpoint, N*(M+1))
+            data[file]['checkpoint'] = np.repeat(checkpoint_display_name(checkpoint), N*(M+1))
             data[file]['model'] = np.repeat(['laser-gold'] + model_names, N)
             data[file]['cos'] = cos_data
             data[file]['L1'] = l1_data
@@ -104,7 +114,7 @@ if __name__ == "__main__":
                 l1_data[i*N:(i+1)*N] = paired_manhattan_distances(embeddings1, embeddings2)
                 l2_data[i*N:(i+1)*N] = paired_euclidean_distances(embeddings1, embeddings2)
             paired_data[file2] = pd.DataFrame(columns=METRICS)
-            paired_data[file2]['checkpoint'] = np.repeat(checkpoint, N*M)
+            paired_data[file2]['checkpoint'] = np.repeat(checkpoint_display_name(checkpoint), N*M)
             paired_data[file2]['model'] = np.repeat(model_names, N)
             paired_data[file2]['cos'] = cos_data
             paired_data[file2]['L1'] = l1_data
