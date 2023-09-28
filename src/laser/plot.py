@@ -3,12 +3,33 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
 
-def plot_boxplot(data,x,y,filename,src,tgt):
+METRICS = ['checkpoint', 'model', 'cos', 'L1', 'L2']
+
+def plot_lineplot(data,x,y,filename,src,tgt,hue=None):
     plt.clf()
-    _ = sns.boxplot(data, x=x, y=y)
+    _ = sns.lineplot(data, x=x, y=y, hue=hue)
+    plt.ylabel("avg " + y + "_distance(" + src + ", " + tgt + ")")
+    plt.xlabel("steps")
+    plt.savefig(filename)
+
+def plot_lineplot_gold(data,x,y,filename,hue=None):
+    return plot_lineplot(data,x,y,filename,r"$\it{model[data]}$", r"$\it{laser[std]}$",hue)
+
+def plot_lineplot_paired(data,x,y,filename,hue=None):
+    return plot_lineplot(data,x,y,filename,r"$\it{model[ugc]}$", r"$\it{model[std]}$",hue)
+
+def plot_boxplot(data,x,y,filename,src,tgt,hue=None):
+    plt.clf()
+    _ = sns.boxplot(data, x=x, y=y, hue=hue)
     plt.ylabel(y + "_distance(" + src + ", " + tgt + ")")
     plt.xlabel(None)
     plt.savefig(filename)
+
+def plot_boxplot_gold(data,x,y,filename,hue=None):
+    return plot_boxplot(data,x,y,filename,r"$\it{model[data]}$", r"$\it{laser[std]}$",hue)
+
+def plot_boxplot_paired(data,x,y,filename,hue=None):
+    return plot_boxplot(data,x,y,filename,r"$\it{model[ugc]}$", r"$\it{model[std]}$",hue)
 
 def plot_scatterplot(data,x,y,hue,filename):
     plt.clf()
@@ -24,13 +45,10 @@ if __name__ == "__main__":
     parser.add("-c", "--checkpoints", help="list of checkpoint names/numbers subdirectories. Leave empty to process all checkpoints.", nargs="+", type=str, default=[])
     args = parser.parse_args()
     
-    checkpoints = args.checkpoints if args.checkpoints else [ f.name for f in os.scandir(args.input_dir) if f.is_dir() ]
+    checkpoints = args.checkpoints if args.checkpoints else [ f for f in os.scandir(args.input_dir) if f.is_dir() ]
 
     for checkpoint in checkpoints:
-        print("Processing checkpoint_" + checkpoint)
-        
-        input_dir = os.path.join(args.input_dir, checkpoint)
-        
+        print("Processing checkpoint_" + checkpoint.name)        
         input_dir = checkpoint.path
         if 'gold-metrics' in args.plot_types or 'gold-space-viz' in args.plot_types:
             gold_input_dir = os.path.join(input_dir, "gold")
@@ -45,13 +63,13 @@ if __name__ == "__main__":
 
                 if 'gold-metrics' in args.plot_types:
                     print("\t- cosine distance")
-                    plot_boxplot(data[N:], 'model', 'cos', os.path.join(gold_output_dir, "cos-" + file.name[:-4] + ".pdf"), r"$\it{model[data]}$", r"$\it{laser[std]}$")
+                    plot_boxplot_gold(data[N:], 'model', 'cos', os.path.join(gold_output_dir, "cos-" + file.name[:-4] + ".pdf"))
                     
                     print("\t- manhattan (l1) distance")
-                    plot_boxplot(data[N:], 'model', 'L1', os.path.join(gold_output_dir, "l1-" + file.name[:-4] + ".pdf"), r"$\it{model[data]}$", r"$\it{laser[std]}$")
+                    plot_boxplot_gold(data[N:], 'model', 'L1', os.path.join(gold_output_dir, "l1-" + file.name[:-4] + ".pdf"))
 
                     print("\t- euclidian (l2) distance")
-                    plot_boxplot(data[N:], 'model', 'L2', os.path.join(gold_output_dir, "l2-" + file.name[:-4] + ".pdf"), r"$\it{model[data]}$", r"$\it{laser[std]}$")
+                    plot_boxplot_gold(data[N:], 'model', 'L2', os.path.join(gold_output_dir, "l2-" + file.name[:-4] + ".pdf"))
                 
                 if 'gold-space-viz' in args.plot_types:
                     print("\t- PCA")
@@ -78,14 +96,54 @@ if __name__ == "__main__":
                 print("Saving plots for paired/" + file.name)
                 
                 print("\t- cosine distance")
-                plot_boxplot(data, 'model', 'cos', os.path.join(paired_output_dir, "cos-" + file.name[:-4] + ".pdf"), r"$\it{model[ugc]}$", r"$\it{model[std]}$")
+                plot_boxplot_paired(data, 'model', 'cos', os.path.join(paired_output_dir, "cos-" + file.name[:-4] + ".pdf"))
                 
                 print("\t- manhattan (l1) distance")
-                plot_boxplot(data, 'model', 'L1', os.path.join(paired_output_dir, "l1-" + file.name[:-4] + ".pdf"), r"$\it{model[ugc]}$", r"$\it{model[std]}$")
+                plot_boxplot_paired(data, 'model', 'L1', os.path.join(paired_output_dir, "l1-" + file.name[:-4] + ".pdf"))
 
                 print("\t- euclidian (l2) distance")
-                plot_boxplot(data, 'model', 'L2', os.path.join(paired_output_dir, "l2-" + file.name[:-4] + ".pdf"), r"$\it{model[ugc]}$", r"$\it{model[std]}$")
+                plot_boxplot_paired(data, 'model', 'L2', os.path.join(paired_output_dir, "l2-" + file.name[:-4] + ".pdf"))
 
                 plt.close('all')
         
+    aggregated_checkpoint_files = [ f for f in os.scandir(args.input_dir) if not f.is_dir() ]           
+    for file in aggregated_checkpoint_files:
+        print("Saving plots for aggregated file", file.name)
+
+        if file.name.startswith('gold-'):
+            aggregated_checkpoint_data = pd.read_csv(file.path)
+            aggregated_checkpoint_data.drop(aggregated_checkpoint_data[aggregated_checkpoint_data["model"] == "laser-gold"].index, inplace=True)
+            print("\t- cosine distance")
+            gold_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-cos') + ".pdf")
+            plot_boxplot_gold(aggregated_checkpoint_data, 'model', 'cos', gold_checkpoint_data_file, hue='checkpoint')
+            gold_average_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-cos-avg') + ".pdf")
+            plot_lineplot_gold(aggregated_checkpoint_data, 'checkpoint', 'cos', gold_average_data_file, hue='model')
+            print("\t- manhattan (l1) distance")
+            gold_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-l1') + ".pdf")
+            plot_boxplot_gold(aggregated_checkpoint_data, 'model', 'L1', gold_checkpoint_data_file, hue='checkpoint')
+            gold_average_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-l1-avg') + ".pdf")
+            plot_lineplot_gold(aggregated_checkpoint_data, 'checkpoint', 'L1', gold_average_data_file, hue='model')
+            print("\t- euclidian (l2) distance")
+            gold_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-l2') + ".pdf")
+            plot_boxplot_gold(aggregated_checkpoint_data, 'model', 'L2', gold_checkpoint_data_file, hue='checkpoint')
+            gold_average_data_file = os.path.join(args.output_dir, file.name[:-4].replace('gold', 'gold-l2-avg') + ".pdf")
+            plot_lineplot_gold(aggregated_checkpoint_data, 'checkpoint', 'L2', gold_average_data_file, hue='model')
+
+        if file.name.startswith('paired-'):
+            aggregated_checkpoint_data = pd.read_csv(file.path)
+            print("\t- cosine distance")
+            paired_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-cos') + ".pdf")
+            plot_boxplot_paired(aggregated_checkpoint_data, 'model', 'cos', paired_checkpoint_data_file, hue='checkpoint')
+            paired_average_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-cos-avg') + ".pdf")
+            plot_lineplot_paired(aggregated_checkpoint_data, 'checkpoint', 'cos', paired_average_data_file, hue='model')
+            print("\t- manhattan (l1) distance")
+            paired_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-l1') + ".pdf")
+            plot_boxplot_paired(aggregated_checkpoint_data, 'model', 'L1', paired_checkpoint_data_file, hue='checkpoint')
+            paired_average_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-l1-avg') + ".pdf")
+            plot_lineplot_paired(aggregated_checkpoint_data, 'checkpoint', 'L1', paired_average_data_file, hue='model')
+            print("\t- euclidian (l2) distance")
+            paired_checkpoint_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-l2') + ".pdf")
+            plot_boxplot_paired(aggregated_checkpoint_data, 'model', 'L2', paired_checkpoint_data_file, hue='checkpoint')
+            paired_average_data_file = os.path.join(args.output_dir, file.name[:-4].replace('paired', 'paired-l2-avg') + ".pdf")
+            plot_lineplot_paired(aggregated_checkpoint_data, 'checkpoint', 'L2', paired_average_data_file, hue='model')
     print("Done...")

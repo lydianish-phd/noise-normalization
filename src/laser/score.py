@@ -42,6 +42,7 @@ if __name__ == "__main__":
         
         input_dir = os.path.join(args.input_dir, checkpoint)
         models = [ f.name for f in os.scandir(input_dir) if f.is_dir() ]
+        model_names = [ display_name(m) for m in models ]
         embed_files = [ f.name for f in os.scandir(os.path.join(input_dir, args.teacher_model)) if f.name.endswith(".bin")]
 
         X_pca = PCA(n_components=2, random_state=seed)
@@ -70,7 +71,7 @@ if __name__ == "__main__":
                 l2_data[i*N:(i+1)*N] = paired_euclidean_distances(all_embeddings[i*N:(i+1)*N], X_gold)
             data[file] = pd.DataFrame(columns=METRICS+SPACE_VIZ)
             data[file]['checkpoint'] = np.repeat(checkpoint, N*(M+1))
-            data[file]['model'] = np.repeat(['laser-gold'] + [display_name(m) for m in models], N)
+            data[file]['model'] = np.repeat(['laser-gold'] + model_names, N)
             data[file]['cos'] = cos_data
             data[file]['L1'] = l1_data
             data[file]['L2'] = l2_data
@@ -81,17 +82,8 @@ if __name__ == "__main__":
         for file in embed_files:    
             print("Saving results for", file)
             data[file].to_csv(os.path.join(gold_output_dir, file[:-4] + ".csv"))
-            gold_checkpoint_data_file = os.path.join(args.output_dir, "paired-" + str(C) + "-chkpts-" + file[:-4] + ".csv")
+            gold_checkpoint_data_file = os.path.join(args.output_dir, "gold-" + str(C) + "-chkpts-" + file[:-4] + ".csv")
             data[file].to_csv(gold_checkpoint_data_file, mode="a", header=not os.path.exists(gold_checkpoint_data_file))
-            
-            # gold_checkpoint_data = pd.DataFrame(columns=METRICS)
-            # gold_checkpoint_data['model'] = data[file]['model'].unique()
-            # gold_checkpoint_data.set_index('model', inplace=True)
-            # gold_checkpoint_data['checkpoint'] = np.repeat(checkpoint, M+1)
-            # gold_checkpoint_data[['cos', 'L1', 'L2']] = data[file].groupby(['model']).mean()
-            # gold_checkpoint_data_file = os.path.join(args.output_dir, "gold-avg-" + str(C) + "-chkpts-" + file[:-4] + ".csv")
-            # gold_checkpoint_data.to_csv(gold_checkpoint_data_file, mode="a", header=not os.path.exists(gold_checkpoint_data_file))
-
 
         print("Reading all embeddings and computing PCA, UMAP and distances across standard-ugc file pairs...")
         
@@ -113,7 +105,7 @@ if __name__ == "__main__":
                 l2_data[i*N:(i+1)*N] = paired_euclidean_distances(embeddings1, embeddings2)
             paired_data[file2] = pd.DataFrame(columns=METRICS)
             paired_data[file2]['checkpoint'] = np.repeat(checkpoint, N*M)
-            paired_data[file2]['model'] = np.repeat([display_name(m) for m in models], N)
+            paired_data[file2]['model'] = np.repeat(model_names, N)
             paired_data[file2]['cos'] = cos_data
             paired_data[file2]['L1'] = l1_data
             paired_data[file2]['L2'] = l2_data
@@ -121,15 +113,7 @@ if __name__ == "__main__":
         for _, file in paired_files:
             print("Saving results for", file)
             paired_data[file].to_csv(os.path.join(paired_output_dir, file[:-4] + ".csv"))
-            paired_checkpoint_data_file = os.path.join(args.output_dir, "paired-avg-" + str(C) + "-chkpts-" + file[:-4] + ".csv")
+            paired_checkpoint_data_file = os.path.join(args.output_dir, "paired-" + str(C) + "-chkpts-" + file[:-4] + ".csv")
             paired_data[file].to_csv(paired_checkpoint_data_file, mode="a", header=not os.path.exists(paired_checkpoint_data_file))
-            
-            # paired_checkpoint_data = pd.DataFrame(columns=METRICS)
-            # paired_checkpoint_data['model'] = paired_data[file]['model'].unique()
-            # paired_checkpoint_data.set_index('model', inplace=True)
-            # paired_checkpoint_data['checkpoint'] = np.repeat(checkpoint, M)
-            # paired_checkpoint_data[['cos', 'L1', 'L2']] = paired_data[file].groupby(['model']).mean()
-            # paired_checkpoint_data_file = os.path.join(args.output_dir, "paired-avg-" + str(C) + "-chkpts-" + file[:-4] + ".csv")
-            # paired_checkpoint_data.to_csv(paired_checkpoint_data_file, mode="a", header=not os.path.exists(paired_checkpoint_data_file))
             
         print("Done...")
