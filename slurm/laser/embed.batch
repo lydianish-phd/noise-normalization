@@ -57,8 +57,7 @@ FILES="eng_Latn.dev eng_abr1_Latn.dev eng_abr2_Latn.dev \
     eng_leet_Latn.dev eng_slng_Latn.dev eng_spac_Latn.dev \
     eng_spel_Latn.dev eng_week_Latn.dev eng_Latn_ugc.dev"
 
-CHECKPOINTS="120000" # "30000 240000"
-#CHECKPOINTS="last"
+CHECKPOINTS="360000"
 
 OUTPUT_TOK_DIR=$EXPERIMENT_DIR/tok/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
 mkdir -p $OUTPUT_TOK_DIR
