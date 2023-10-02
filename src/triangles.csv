@@ -1,0 +1,9 @@
+﻿x;y;sentence;model;checkpoint
+0;0;lexnorm-clean;laser;30000
+32.8385;0;lexnorm-clean;roberta;30000
+30.47038;7.94856;lexnorm-ugc;roberta;30000
+0;0;lexnorm-clean;laser;30000
+0;0;lexnorm-clean;laser;360000
+5.78423;0;lexnorm-clean;roberta;360000
+5.70372;2.27527;lexnorm-ugc;roberta;360000
+0;0;lexnorm-clean;laser;360000

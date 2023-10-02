@@ -40,7 +40,7 @@ INPUT_DIR=$DATASETS/lexnorm2015/cleaned
 FILES="train.uncased.raw.src train.uncased.raw.ref"
 
 # EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025e
-# INPUT_DIR=$DATASETS/flores200/ugc
+# INPUT_DIR=$DATASETS/flores200/ugc/dev
 # FILES="eng_Latn.dev eng_abr1_Latn.dev eng_abr2_Latn.dev \
 #     eng_abr3_Latn.dev eng_case_Latn.dev eng_cont_Latn.dev \
 #     eng_dysl_Latn.dev eng_fing_Latn.dev eng_homo_Latn.dev \
