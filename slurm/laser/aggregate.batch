@@ -13,6 +13,7 @@ source $HOME/.bashrc
 source $HOME/.bash_profile
 source activate pt_env
 
-INPUT_DIR=$DATASETS/flores200/cleaned/ugc
+EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
+INPUT_DIR=$EXPERIMENT_DIR/tok/laser/flores200
 
 python $HOME/noise-normalization/src/laser/aggregate.py -i $INPUT_DIR
