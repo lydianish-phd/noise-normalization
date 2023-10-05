@@ -14,7 +14,7 @@ def _file(m):
 
 if __name__ == "__main__":
     parser = configargparse.ArgParser()
-    parser.add("-i", "--input-dir", dest="input_dir", help="path to ugc directory with outputs of different seeds", type=str)
+    parser.add("-i", "--input-dir", dest="input_dir", help="path to ugc directory with outputs of different seeds", type=str, default="/home/lnishimw/scratch/datasets/flores200/cleaned/ugc")
     args = parser.parse_args()
  
     seeds = [ f.name for f in os.scandir(args.input_dir) if f.is_dir() ]
