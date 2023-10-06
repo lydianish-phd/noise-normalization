@@ -30,7 +30,7 @@ if __name__ == "__main__":
 
 	ugc_filename = os.path.basename(args.ugc_file)
 	std_filename = os.path.basename(args.std_file)
-        tgt_embed_file =  os.path.join(tgt_embed_dir, std_filename + ".bin")
+	tgt_embed_file =  os.path.join(tgt_embed_dir, std_filename + ".bin")
 
 	src_score_dir = os.path.join(args.output_dir, "scores", args.student_model)
 	os.makedirs(src_score_dir, exist_ok=True)
@@ -56,11 +56,11 @@ if __name__ == "__main__":
 		steps = int(model["optimizer_history"][-1]["num_updates"])
 		train_distil_loss = model["extra_state"]['metrics']['train'][2][-1]['val'].numpy()
 		del model
-                
-                src_ugc_embed_file = os.path.join(src_embed_dir, '_'.join([str(epoch), str(steps), ugc_filename + ".bin"]))
-                src_std_embed_file = os.path.join(src_embed_dir, '_'.join([str(epoch), str(steps), std_filename + ".bin"]))
-		
-                embed_sentences(
+
+		src_ugc_embed_file = os.path.join(src_embed_dir, '_'.join([str(epoch), str(steps), ugc_filename + ".bin"]))
+		src_std_embed_file = os.path.join(src_embed_dir, '_'.join([str(epoch), str(steps), std_filename + ".bin"]))
+
+		embed_sentences(
 		ifname=src_std_tok_file,
 		encoder_path=src_model_file,
 		vocab_file=args.student_vocab,
