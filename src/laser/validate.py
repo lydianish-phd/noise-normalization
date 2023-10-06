@@ -29,9 +29,12 @@ if __name__ == "__main__":
 	tgt_embed_dir = os.path.join(args.output_dir, "embeddings", args.teacher_model)
 	os.makedirs(src_embed_dir, exist_ok=True)
 	os.makedirs(tgt_embed_dir, exist_ok=True)
-	src_ugc_embed_file = os.path.join(src_embed_dir, args.ugc_file + ".bin")
-	src_std_embed_file = os.path.join(src_embed_dir, args.std_file + ".bin")
-	tgt_embed_file =  os.path.join(tgt_embed_dir, args.std_file + ".bin")
+
+	ugc_filename = os.path.basename(args.ugc_file)
+	std_filename = os.path.basename(args.std_file)
+	src_ugc_embed_file = os.path.join(src_embed_dir, ugc_filename + ".bin")
+	src_std_embed_file = os.path.join(src_embed_dir, std_filename + ".bin")
+	tgt_embed_file =  os.path.join(tgt_embed_dir, std_filename + ".bin")
 
 	src_score_dir = os.path.join(args.output_dir, "scores", args.student_model)
 	os.makedirs(src_score_dir, exist_ok=True)
@@ -55,7 +58,7 @@ if __name__ == "__main__":
 		model = torch.load(src_model_file)
 		epoch = model["extra_state"]["train_iterator"]["epoch"]
 		steps = model["optimizer_history"][-1]["num_updates"]
-		train_distil_loss = model["extra_state"]['metrics']['train'][2][-1]['val']
+		train_distil_loss = model["extra_state"]['metrics']['train'][2][-1]['val'].numpy()
 		del model
 
 		embed_sentences(
@@ -87,6 +90,9 @@ if __name__ == "__main__":
 		results.append({
 		"epoch": epoch, 
 		"steps": steps, 
+		"cos_std_gold": cos_std_gold.mean(),
+		"cos_ugc_gold": cos_ugc_gold.mean(),
+		"cos_std_ugc": cos_std_ugc.mean(),
 		"train_distil_loss": train_distil_loss,
 		"valid_distil_loss": cos_barycentre
 		})

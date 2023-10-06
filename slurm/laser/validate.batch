@@ -6,7 +6,7 @@
 #SBATCH --hint=multithread       # we get physical cores not logical
 #SBATCH --time=24:00:00               # Time limit hrs:min:sec
 #SBATCH --output=/scratch/lnishimw/logs/noise-normalization/laser/validate/validate_%j.log # Standard output and error log
-#SBATCH --array=1
+#SBATCH --array=1-2
 
 set -e 
 
@@ -23,8 +23,6 @@ export PYTHONPATH=$PYTHONPATH:$FAIRSEQ_PATH
 # to be able to use LASER files
 LASER_PATH=$LASER/source/
 export PYTHONPATH=$PYTHONPATH:$LASER_PATH
-
-python $HOME/noise-normalization/src/laser/validate.py
 
 MODEL_NAME[0]=laser
 MODEL_PATH[0]=$LASER/models/laser2.pt
@@ -46,20 +44,19 @@ MODEL_NAME[4]=character-roberta-student-init
 MODEL_PATH[4]=$EXPERIMENTS/noise-normalization/laser/experiment_024_jz/checkpoints/${MODEL_NAME[4]}
 VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charobertaugc.txt
 
-
 VALIDATION_SEED=110
 INPUT_EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
-PREFIX=flores200/$VALIDATION_SEED/dev/
+PREFIX=flores200/$VALIDATION_SEED/dev
 OUTPUT_EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_jz
 
 python $HOME/noise-normalization/src/laser/validate.py \
     --input-tok-dir $INPUT_EXPERIMENT_DIR/tok \
-    --teacher-model $MODEL_NAME[0] \
-    --teacher-model-path $MODEL_PATH[0] \
-    --teacher-vocab $VOCAB_FILE[0] \
+    --teacher-model ${MODEL_NAME[0]} \
+    --teacher-model-path ${MODEL_PATH[0]} \
+    --teacher-vocab ${VOCAB_FILE[0]} \
     --student-model ${MODEL_NAME[$SLURM_ARRAY_TASK_ID]} \
     --student-model-dir ${MODEL_PATH[$SLURM_ARRAY_TASK_ID]} \
-    --student-vocab ${VOCAB_FILE[$SLURM_ARRAY_TASK_ID]}\
+    --student-vocab ${VOCAB_FILE[$SLURM_ARRAY_TASK_ID]} \
     --ugc-file $PREFIX/cleaned.eng_Latn_ugc.dev \
     --std-file $PREFIX/cleaned.eng_Latn.dev \
     --output-dir $OUTPUT_EXPERIMENT_DIR \
