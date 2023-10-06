@@ -18,8 +18,6 @@ if __name__ == "__main__":
 	parser.add("--std-file", dest="std_file", help="name of standard data file", type=str)
 	parser.add("--output-dir", dest="output_dir", help="path to directory to save embeddings and results", type=str)
 	args = parser.parse_args()
-
-	print(args)
 	
 	src_ugc_tok_file = os.path.join(args.input_tok_dir, args.student_model, args.ugc_file)
 	src_std_tok_file = os.path.join(args.input_tok_dir, args.student_model, args.std_file)

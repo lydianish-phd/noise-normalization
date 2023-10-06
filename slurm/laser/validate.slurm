@@ -30,23 +30,23 @@ LASER_PATH=$HOME/LASER/source/
 export PYTHONPATH=$PYTHONPATH:$LASER_PATH
 
 MODEL_NAME[0]=laser
-MODEL_PATH[0]=$LASER/models/laser2.pt
-VOCAB_FILE[0]=$LASER/models/laser2.cvocab
+MODEL_PATH[0]=$MODELS/laser2/laser2.pt
+VOCAB_FILE[0]=$MODELS/laser2/laser2.cvocab
 
 MODEL_NAME[1]=roberta-student
-MODEL_PATH[1]=$EXPERIMENTS/noise-normalization/laser/experiment_024d/checkpoints/${MODEL_NAME[1]}
-VOCAB_FILE[1]=$MODELS/checkpoints/roberta-base/roberta.cvocab
+MODEL_PATH[1]=$EXPERIMENTS/noise-normalization/laser/experiment_024d/models
+VOCAB_FILE[1]=$MODELS/roberta-base/roberta.cvocab
 
 MODEL_NAME[2]=roberta-student-init
-MODEL_PATH[2]=$EXPERIMENTS/noise-normalization/laser/experiment_024e/checkpoints/${MODEL_NAME[2]}
-VOCAB_FILE[2]=$MODELS/checkpoints/roberta-base/roberta.cvocab
+MODEL_PATH[2]=$EXPERIMENTS/noise-normalization/laser/experiment_024e/models
+VOCAB_FILE[2]=$MODELS/roberta-base/roberta.cvocab
 
 MODEL_NAME[3]=character-roberta-student
-MODEL_PATH[3]=$EXPERIMENTS/noise-normalization/laser/experiment_024c/checkpoints/${MODEL_NAME[3]}
+MODEL_PATH[3]=$EXPERIMENTS/noise-normalization/laser/experiment_024c/models
 VOCAB_FILE[3]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charobertaugc.txt
 
 MODEL_NAME[4]=character-roberta-student-init
-MODEL_PATH[4]=$EXPERIMENTS/noise-normalization/laser/experiment_024d/checkpoints/${MODEL_NAME[4]}
+MODEL_PATH[4]=$EXPERIMENTS/noise-normalization/laser/experiment_024d/models/${MODEL_NAME[4]}
 VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charobertaugc.txt
 
 VALIDATION_SEED=110
