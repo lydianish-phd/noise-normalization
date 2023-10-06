@@ -5,7 +5,7 @@ from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
 from sklearn.metrics.pairwise import paired_cosine_distances, paired_euclidean_distances, paired_manhattan_distances
 from sklearn.preprocessing import normalize
-from umap import UMAP
+#from umap import UMAP
 import pandas as pd
 import re
 
@@ -46,7 +46,7 @@ if __name__ == "__main__":
         embed_files = [ f.name for f in os.scandir(os.path.join(input_dir, args.teacher_model)) if f.name.endswith(".bin")]
 
         X_pca = PCA(n_components=2, random_state=seed)
-        X_umap = UMAP(n_components=2, init='random', random_state=seed)
+#        X_umap = UMAP(n_components=2, init='random', random_state=seed)
         X_tsne = TSNE(n_components=2, learning_rate='auto', init='pca', perplexity=20, random_state=seed)
 
         print("Reading all embeddings and computing PCA, UMAP and distances wrt gold...")
@@ -76,7 +76,7 @@ if __name__ == "__main__":
             data[file]['L1'] = l1_data
             data[file]['L2'] = l2_data
             data[file][['PCA dim 1', 'PCA dim 2']] = X_pca.fit_transform(all_embeddings)
-            data[file][['UMAP dim 1', 'UMAP dim 2']] = X_umap.fit_transform(all_embeddings)
+ #           data[file][['UMAP dim 1', 'UMAP dim 2']] = X_umap.fit_transform(all_embeddings)
             data[file][['T-SNE dim 1', 'T-SNE dim 2']] = X_tsne.fit_transform(all_embeddings)
 
         for file in embed_files:    

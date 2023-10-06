@@ -1,10 +1,10 @@
 #!/bin/bash
 
 #SBATCH --job-name=validate      # Job name
-#SBATCH --account=rnh@v100
+#SBATCH --account=ncm@v100
 #SBATCH --nodes=1		# node count
-#SBATCH --ntasks-per-node=4               # total number of tasks across all nodes
-#SBATCH --gres=gpu:4        # GPU nodes are only available in gpu partition
+#SBATCH --ntasks=1               # total number of tasks across all nodes
+#SBATCH --gres=gpu:1        # GPU nodes are only available in gpu partition
 #SBATCH --cpus-per-task=10	# number of cores per task (4x10 = 40 cores, or all the cores)
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
@@ -50,11 +50,12 @@ MODEL_PATH[4]=$EXPERIMENTS/noise-normalization/laser/experiment_024d/models/${MO
 VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charobertaugc.txt
 
 VALIDATION_SEED=110
-EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025
+INPUT_EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025
+OUTPUT_EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_valid
 PREFIX=flores200/$VALIDATION_SEED/dev
 
 python $HOME/noise-normalization/src/laser/validate.py \
-    --input-tok-dir $EXPERIMENT_DIR/tok \
+    --input-tok-dir $INPUT_EXPERIMENT_DIR/tok \
     --teacher-model ${MODEL_NAME[0]} \
     --teacher-model-path ${MODEL_PATH[0]} \
     --teacher-vocab ${VOCAB_FILE[0]} \
@@ -63,6 +64,6 @@ python $HOME/noise-normalization/src/laser/validate.py \
     --student-vocab ${VOCAB_FILE[$SLURM_ARRAY_TASK_ID]} \
     --ugc-file $PREFIX/cleaned.eng_Latn_ugc.dev \
     --std-file $PREFIX/cleaned.eng_Latn.dev \
-    --output-dir $EXPERIMENT_DIR \
+    --output-dir $OUTPUT_EXPERIMENT_DIR \
 
 echo "Done..."
