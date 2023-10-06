@@ -9,7 +9,7 @@
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
 #SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/validate/validate_%j.log # Standard output and error log
-#SBATCH --array=1
+#SBATCH --array=4
 
 set -e 
 
@@ -43,11 +43,11 @@ VOCAB_FILE[2]=$MODELS/roberta-base/roberta.cvocab
 
 MODEL_NAME[3]=character-roberta-student
 MODEL_PATH[3]=$EXPERIMENTS/noise-normalization/laser/experiment_024c/models
-VOCAB_FILE[3]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charobertaugc.txt
+VOCAB_FILE[3]=$DATASETS/oscar/mini/4M/bin/charobertaugc-laserstd/dict.charobertaugc.txt
 
 MODEL_NAME[4]=character-roberta-student-init
-MODEL_PATH[4]=$EXPERIMENTS/noise-normalization/laser/experiment_024d/models/${MODEL_NAME[4]}
-VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charobertaugc.txt
+MODEL_PATH[4]=$EXPERIMENTS/noise-normalization/laser/experiment_024d/models
+VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-laserstd/dict.charobertaugc.txt
 
 VALIDATION_SEED=110
 INPUT_EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025
