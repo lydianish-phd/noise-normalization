@@ -63,20 +63,20 @@ do
         
         echo "$CORPUS_PART"
         
-        echo " - calculating xsim and cos dist"
+        # echo " - calculating xsim and cos dist"
 
-        python3 $LASER/source/eval.py                \
-            --base-dir $INPUT_DIR                         \
-            --corpus $CORPUS/$SEED                        \
-            --corpus-part $CORPUS_PART               \
-            --margin ratio                           \
-            --src-encoder ${MODEL_PATH[$SLURM_ARRAY_TASK_ID]}  \
-            --src-vocab-file ${VOCAB_FILE[$SLURM_ARRAY_TASK_ID]} \
-            --src-langs $NOISY_LANGS      \
-            --tgt-langs $TARGET_LANG \
-            --output-dir $OUTPUT_DIR \
-            --cosine-distances \
-            --verbose 
+        # python3 $LASER/source/eval.py                \
+        #     --base-dir $INPUT_DIR                         \
+        #     --corpus $CORPUS/$SEED                        \
+        #     --corpus-part $CORPUS_PART               \
+        #     --margin ratio                           \
+        #     --src-encoder ${MODEL_PATH[$SLURM_ARRAY_TASK_ID]}  \
+        #     --src-vocab-file ${VOCAB_FILE[$SLURM_ARRAY_TASK_ID]} \
+        #     --src-langs $NOISY_LANGS      \
+        #     --tgt-langs $TARGET_LANG \
+        #     --output-dir $OUTPUT_DIR \
+        #     --cosine-distances \
+        #     --verbose 
 
         echo " - calculating xsim++"
 

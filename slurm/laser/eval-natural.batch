@@ -21,12 +21,21 @@ source activate laser_env
 
 #------------------ LEXNORM ------------------#
 
-NOISY_LANGS=cleaned.uncased.raw.src
-TARGET_LANG=cleaned.uncased.raw.ref
+# NOISY_LANGS=cleaned.uncased.raw.src
+# TARGET_LANG=cleaned.uncased.raw.ref
+# EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
+# INPUT_DIR=$EXPERIMENT_DIR/tok/laser/
+# CORPUS=lexnorm2015
+# CORPUS_PARTS="train test"
+
+#------------------ ROCSMT ------------------#
+
+NOISY_LANGS=cleaned.src.raw-manseg.en
+TARGET_LANG=cleaned.src.norm-manseg.en
 EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
 INPUT_DIR=$EXPERIMENT_DIR/tok/laser/
-CORPUS=lexnorm2015
-CORPUS_PARTS="train test"
+CORPUS=rocsmt
+CORPUS_PARTS="test"
 
 for CORPUS_PART in $CORPUS_PARTS
 do

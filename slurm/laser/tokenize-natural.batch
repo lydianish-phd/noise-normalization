@@ -37,9 +37,13 @@ TOKENIZER[4]=char
 
 EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
 
-CORPUS=lexnorm2015
-CORPUS_PARTS="train test"
-FILES="uncased.raw.src uncased.raw.ref"
+# CORPUS=lexnorm2015
+# CORPUS_PARTS="train test"
+# FILES="uncased.raw.src uncased.raw.ref"
+
+CORPUS=rocsmt
+CORPUS_PARTS="test"
+FILES="src.raw-manseg.en src.norm-manseg.en"
 
 for CORPUS_PART in $CORPUS_PARTS
 do

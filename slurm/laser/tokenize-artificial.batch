@@ -46,6 +46,10 @@ FILES="eng_Latn eng_abr1_Latn eng_abr2_Latn \
     eng_leet_Latn eng_slng_Latn eng_spac_Latn \
     eng_spel_Latn eng_week_Latn eng_Latn_ugc"
 
+# CORPUS_PARTS="dev"
+# FILES="eng_Latn eng_Latn_ugc"
+
+# for SEED in "110"
 for SEED in {100..109}
 do
     for CORPUS_PART in $CORPUS_PARTS
