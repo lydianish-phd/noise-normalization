@@ -1,7 +1,7 @@
 #!/bin/bash
 
 #SBATCH --job-name=chartrain      # Job name
-#SBATCH --account=rnh@v100
+#SBATCH --account=ncm@v100
 #SBATCH --nodes=2		# node count
 #SBATCH --ntasks-per-node=4               # total number of tasks across all nodes
 #SBATCH --gres=gpu:4        # GPU nodes are only available in gpu partition
@@ -9,7 +9,7 @@
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
 #SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/chartrain/chartrain_%j.log # Standard output and error log
-#SBATCH --array=0-1
+#SBATCH --array=1
 
 echo "### Running $SLURM_JOB_NAME ###"
 
