@@ -1,6 +1,7 @@
 #!/bin/bash
 
 #SBATCH --job-name=best      # Job name
+#SBATCH --account=rnh@cpu
 #SBATCH --ntasks=1               # total number of tasks across all nodes
 #SBATCH --cpus-per-task=20	# number of cores per task (4x10 = 40 cores, or all the cores)
 #SBATCH --hint=multithread       # we get physical cores not logical
@@ -20,4 +21,8 @@ source $HOME/.bash_profile
 
 INPUT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_valid/scores
 
+echo "Selecting best checkpoint..."
+
 python $HOME/noise-normalization/src/laser/best.py -i $INPUT_DIR
+
+echo "Done..."
