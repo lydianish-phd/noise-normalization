@@ -10,7 +10,7 @@
 #SBATCH --hint=nomultithread
 #SBATCH --time=24:00:00               # Time limit hrs:min:sec
 #SBATCH --output=/scratch/lnishimw/logs/noise-normalization/laser/eval/eval_%j.log # Standard output and error log
-#SBATCH --array=0
+#SBATCH --array=0-4
 
 set -e 
 
@@ -40,8 +40,6 @@ MODEL_NAME[4]=character-roberta-student-init
 MODEL_PATH[4]=$EXPERIMENTS/noise-normalization/laser/experiment_024_jz/checkpoints/${MODEL_NAME[4]}/checkpoint_best.pt
 VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charobertaugc.txt
 
-
-
 #------------------ FLORES ------------------#
 
 NOISY_LANGS="cleaned.eng_abr1_Latn,cleaned.eng_abr2_Latn,\
@@ -53,30 +51,32 @@ TARGET_LANG=cleaned.eng_Latn
 EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
 INPUT_DIR=$EXPERIMENT_DIR/tok/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
 CORPUS=flores200
-CORPUS_PARTS="dev devtest"
+CORPUS_PARTS="dev"
 
 for SEED in {100..109}
 do
     for CORPUS_PART in $CORPUS_PARTS
     do
         OUTPUT_DIR=$INPUT_DIR/$CORPUS/$SEED/$CORPUS_PART
+
+        mkdir -p $OUTPUT_DIR
         
         echo "$CORPUS_PART"
         
-        # echo " - calculating xsim and cos dist"
+        echo " - calculating xsim and cos dist"
 
-        # python3 $LASER/source/eval.py                \
-        #     --base-dir $INPUT_DIR                         \
-        #     --corpus $CORPUS/$SEED                        \
-        #     --corpus-part $CORPUS_PART               \
-        #     --margin ratio                           \
-        #     --src-encoder ${MODEL_PATH[$SLURM_ARRAY_TASK_ID]}  \
-        #     --src-vocab-file ${VOCAB_FILE[$SLURM_ARRAY_TASK_ID]} \
-        #     --src-langs $NOISY_LANGS      \
-        #     --tgt-langs $TARGET_LANG \
-        #     --output-dir $OUTPUT_DIR \
-        #     --cosine-distances \
-        #     --verbose 
+        python3 $LASER/source/eval.py                \
+            --base-dir $INPUT_DIR                         \
+            --corpus $CORPUS/$SEED                        \
+            --corpus-part $CORPUS_PART               \
+            --margin ratio                           \
+            --src-encoder ${MODEL_PATH[$SLURM_ARRAY_TASK_ID]}  \
+            --src-vocab-file ${VOCAB_FILE[$SLURM_ARRAY_TASK_ID]} \
+            --src-langs $NOISY_LANGS      \
+            --tgt-langs $TARGET_LANG \
+            --output-dir $OUTPUT_DIR \
+            --cosine-distances \
+            --verbose 
 
         echo " - calculating xsim++"
 
