@@ -90,7 +90,7 @@ if __name__ == "__main__":
 		cos_ugc_gold = paired_cosine_distances(X_ugc, X_gold).mean()
 		cos_std_ugc = paired_cosine_distances(X_std, X_ugc).mean()
 
-		cos_barycentre = np.average([cos_std_gold, cos_ugc_gold, cos_std_ugc], weights=[1, 1, 8])
+		valid_distil_loss = cos_std_gold + cos_ugc_gold
 
 		results.append({
 		"epoch": epoch, 
@@ -99,7 +99,7 @@ if __name__ == "__main__":
 		"cos_ugc_gold": cos_ugc_gold,
 		"cos_std_ugc": cos_std_ugc,
 		"train_distil_loss": train_distil_loss,
-		"valid_distil_loss": cos_barycentre
+		"valid_distil_loss": valid_distil_loss
 		})
 
 	results_df = pd.DataFrame(results)
