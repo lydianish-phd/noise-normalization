@@ -42,11 +42,12 @@ VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charo
 
 #------------------ FLORES ------------------#
 
-NOISY_LANGS="cleaned.eng_abr1_Latn,cleaned.eng_abr2_Latn,\
-cleaned.eng_abr3_Latn,cleaned.eng_case_Latn,cleaned.eng_cont_Latn,\
-cleaned.eng_dysl_Latn,cleaned.eng_fing_Latn,cleaned.eng_homo_Latn,\
-cleaned.eng_leet_Latn,cleaned.eng_slng_Latn,cleaned.eng_spac_Latn,\
-cleaned.eng_spel_Latn,cleaned.eng_week_Latn,cleaned.eng_Latn_ugc"
+# NOISY_LANGS="cleaned.eng_abr1_Latn,cleaned.eng_abr2_Latn,\
+# cleaned.eng_abr3_Latn,cleaned.eng_case_Latn,cleaned.eng_cont_Latn,\
+# cleaned.eng_dysl_Latn,cleaned.eng_fing_Latn,cleaned.eng_homo_Latn,\
+# cleaned.eng_leet_Latn,cleaned.eng_slng_Latn,cleaned.eng_spac_Latn,\
+# cleaned.eng_spel_Latn,cleaned.eng_week_Latn,cleaned.eng_Latn_ugc"
+NOISY_LANGS=cleaned.eng_Latn_ugc
 TARGET_LANG=cleaned.eng_Latn
 EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
 INPUT_DIR=$EXPERIMENT_DIR/tok/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
