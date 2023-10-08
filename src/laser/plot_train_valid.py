@@ -17,3 +17,5 @@ def plot_loss(lossname):
 
 for loss in ["cos_std_gold", "cos_ugc_gold", "cos_std_ugc", "train_distil_loss", "valid_distil_loss"]:
     plot_loss(loss)
+
+#plot_loss("valid_distil_loss")
