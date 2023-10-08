@@ -1,6 +1,6 @@
 #!/bin/bash
 
-#SBATCH --job-name=eval-laser      # Job name
+#SBATCH --job-name=eval-artificial      # Job name
 #SBATCH --ntasks=1                    # A single task (process)
 #SBATCH --nodes=1                # node count
 #SBATCH --partition=almanach          # Name of the partition

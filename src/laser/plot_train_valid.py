@@ -10,7 +10,7 @@ all_scores = pd.read_csv(os.path.join(input_dir, "all_scores" + ".csv" ))
 
 def plot_loss(lossname):
     plt.clf()
-    g = sns.lineplot(all_scores, x='steps', y=lossname, hue='model', marker='o')
+    g = sns.lineplot(all_scores, x='steps', y=lossname, hue='model')
     g.set_xticklabels([checkpoint_display_name(str(int(c))) for c in g.get_xticks()])
     #sns.lineplot(all_scores, x='steps', y='train_distil_loss', hue='model', ax=g.axes.twinx(), linestyle='dashed')
     plt.savefig(os.path.join(input_dir, lossname + ".pdf"), format="pdf")
