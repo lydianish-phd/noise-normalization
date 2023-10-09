@@ -1,7 +1,7 @@
 #!/bin/bash
 
 #SBATCH --job-name=validate      # Job name
-#SBATCH --account=ncm@v100
+#SBATCH --account=rnh@v100
 #SBATCH --nodes=1		# node count
 #SBATCH --ntasks=1               # total number of tasks across all nodes
 #SBATCH --gres=gpu:1        # GPU nodes are only available in gpu partition
@@ -9,7 +9,7 @@
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
 #SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/validate/validate_%j.log # Standard output and error log
-#SBATCH --array=1-4
+#SBATCH --array=2-4
 
 set -e 
 
@@ -34,11 +34,11 @@ MODEL_PATH[0]=$MODELS/laser2/laser2.pt
 VOCAB_FILE[0]=$MODELS/laser2/laser2.cvocab
 
 MODEL_NAME[1]=roberta-student
-MODEL_PATH[1]=$EXPERIMENTS/noise-normalization/laser/experiment_024d/models
+MODEL_PATH[1]=$EXPERIMENTS/noise-normalization/laser/experiment_024e/models
 VOCAB_FILE[1]=$MODELS/roberta-base/roberta.cvocab
 
 MODEL_NAME[2]=roberta-student-init
-MODEL_PATH[2]=$EXPERIMENTS/noise-normalization/laser/experiment_024e/models
+MODEL_PATH[2]=$EXPERIMENTS/noise-normalization/laser/experiment_024f/models
 VOCAB_FILE[2]=$MODELS/roberta-base/roberta.cvocab
 
 MODEL_NAME[3]=character-roberta-student
@@ -53,6 +53,7 @@ VALIDATION_SEED=110
 INPUT_EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025
 OUTPUT_EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_valid
 PREFIX=flores200/$VALIDATION_SEED/dev
+#PREFIX=lexnorm2015/train
 
 python $HOME/noise-normalization/src/laser/validate.py \
     --input-tok-dir $INPUT_EXPERIMENT_DIR/tok \
