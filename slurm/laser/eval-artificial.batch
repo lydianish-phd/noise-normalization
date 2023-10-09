@@ -20,24 +20,26 @@ source $HOME/.bashrc
 source $HOME/.bash_profile
 source activate laser_env
 
+CHECKPOINT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_024_jz_nat
+
 MODEL_NAME[0]=laser
 MODEL_PATH[0]=$LASER/models/laser2.pt
 VOCAB_FILE[0]=$LASER/models/laser2.cvocab
 
 MODEL_NAME[1]=roberta-student
-MODEL_PATH[1]=$EXPERIMENTS/noise-normalization/laser/experiment_024_jz/checkpoints/${MODEL_NAME[1]}/checkpoint_best.pt
+MODEL_PATH[1]=$CHECKPOINT_DIR/checkpoints/${MODEL_NAME[1]}/checkpoint_best.pt
 VOCAB_FILE[1]=$MODELS/checkpoints/roberta-base/roberta.cvocab
 
 MODEL_NAME[2]=roberta-student-init
-MODEL_PATH[2]=$EXPERIMENTS/noise-normalization/laser/experiment_024_jz/checkpoints/${MODEL_NAME[2]}/checkpoint_best.pt
+MODEL_PATH[2]=$CHECKPOINT_DIR/checkpoints/${MODEL_NAME[2]}/checkpoint_best.pt
 VOCAB_FILE[2]=$MODELS/checkpoints/roberta-base/roberta.cvocab
 
 MODEL_NAME[3]=character-roberta-student
-MODEL_PATH[3]=$EXPERIMENTS/noise-normalization/laser/experiment_024_jz/checkpoints/${MODEL_NAME[3]}/checkpoint_best.pt
+MODEL_PATH[3]=$CHECKPOINT_DIR/checkpoints/${MODEL_NAME[3]}/checkpoint_best.pt
 VOCAB_FILE[3]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charobertaugc.txt
 
 MODEL_NAME[4]=character-roberta-student-init
-MODEL_PATH[4]=$EXPERIMENTS/noise-normalization/laser/experiment_024_jz/checkpoints/${MODEL_NAME[4]}/checkpoint_best.pt
+MODEL_PATH[4]=$CHECKPOINT_DIR/checkpoints/${MODEL_NAME[4]}/checkpoint_best.pt
 VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charobertaugc.txt
 
 #------------------ FLORES ------------------#
@@ -49,7 +51,7 @@ VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charo
 # cleaned.eng_spel_Latn,cleaned.eng_week_Latn,cleaned.eng_Latn_ugc"
 NOISY_LANGS=cleaned.eng_Latn_ugc
 TARGET_LANG=cleaned.eng_Latn
-EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
+EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec_nat
 INPUT_DIR=$EXPERIMENT_DIR/tok/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
 CORPUS=flores200
 CORPUS_PARTS="dev"
