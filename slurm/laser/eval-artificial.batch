@@ -20,7 +20,7 @@ source $HOME/.bashrc
 source $HOME/.bash_profile
 source activate laser_env
 
-CHECKPOINT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_024_jz_nat
+CHECKPOINT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_024_jz
 
 MODEL_NAME[0]=laser
 MODEL_PATH[0]=$LASER/models/laser2.pt
@@ -51,10 +51,10 @@ VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charo
 # cleaned.eng_spel_Latn,cleaned.eng_week_Latn,cleaned.eng_Latn_ugc"
 NOISY_LANGS=cleaned.eng_Latn_ugc
 TARGET_LANG=cleaned.eng_Latn
-EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec_nat
+EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
 INPUT_DIR=$EXPERIMENT_DIR/tok/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
 CORPUS=flores200
-CORPUS_PARTS="dev"
+CORPUS_PARTS="devtest"
 
 for SEED in {100..109}
 do

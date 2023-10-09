@@ -50,7 +50,7 @@ TARGET_LANG=cleaned.uncased.raw.ref
 EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec_nat
 INPUT_DIR=$EXPERIMENT_DIR/tok/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
 CORPUS=lexnorm2015
-CORPUS_PARTS="train"
+CORPUS_PARTS="test"
 
 #------------------ ROCSMT ------------------#
 
