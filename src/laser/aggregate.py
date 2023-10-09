@@ -17,7 +17,7 @@ if __name__ == "__main__":
     parser.add("-i", "--input-dir", dest="input_dir", help="path to ugc directory with outputs of different seeds", type=str, default="/home/lnishimw/scratch/datasets/flores200/cleaned/ugc")
     args = parser.parse_args()
  
-    seeds = [ f.name for f in os.scandir(args.input_dir) if f.is_dir() ]
+    seeds = [ str(s) for s in range(100,110) ]
     corpus_parts = [ "dev", "devtest" ]
     metrics = ["cosine_distance", "xsim", "xsimpp"]
 

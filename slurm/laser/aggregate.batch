@@ -6,6 +6,7 @@
 #SBATCH --hint=multithread       # we get physical cores not logical
 #SBATCH --time=24:00:00               # Time limit hrs:min:sec
 #SBATCH --output=/scratch/lnishimw/logs/noise-normalization/laser/aggregate/aggregate_%j.log # Standard output and error log
+#SBATCH --array=1-4
 
 echo "### Running $SLURM_JOB_NAME ###"
 
@@ -13,7 +14,19 @@ source $HOME/.bashrc
 source $HOME/.bash_profile
 source activate pt_env
 
-EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
-INPUT_DIR=$EXPERIMENT_DIR/tok/laser/flores200
+MODEL_NAME[0]=laser
+MODEL_NAME[1]=roberta-student
+MODEL_NAME[2]=roberta-student-init
+MODEL_NAME[3]=character-roberta-student
+MODEL_NAME[4]=character-roberta-student-init
 
-python $HOME/noise-normalization/src/laser/aggregate.py -i $INPUT_DIR
+# EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
+# INPUT_DIR=$EXPERIMENT_DIR/tok/laser/flores200
+
+# python $HOME/noise-normalization/src/laser/aggregate.py -i $INPUT_DIR
+
+
+EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
+INPUT_DIR=$EXPERIMENT_DIR/tok
+
+python $HOME/noise-normalization/src/laser/aggregate_paired.py -i $INPUT_DIR -m ${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
