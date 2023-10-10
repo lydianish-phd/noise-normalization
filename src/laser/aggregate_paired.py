@@ -29,7 +29,7 @@ if __name__ == "__main__":
             output_file = os.path.join(args.input_dir, args.model, args.corpus, corpus_part + '-' + _file(metric))
             all_data = pd.DataFrame(columns=["dataset", "src-tgt", _name(metric)])
             for seed in seeds:
-                input_file = os.path.join(args.input_dir, seed, corpus_part, _file(metric))
+                input_file = os.path.join(args.input_dir, args.model, args.corpus, seed, corpus_part, _file(metric))
                 data = pd.read_csv(input_file)
                 data = data[data["src-tgt"] != "average"]
                 all_data = pd.concat([all_data, data[all_data.columns]], ignore_index=True)
@@ -44,9 +44,9 @@ if __name__ == "__main__":
             p_values = [ ttest_ind(all_data[all_data["src-tgt"]==lang_pair][_name(metric)], gold_data[gold_data["src-tgt"]==lang_pair][_name(metric)])[1] for lang_pair in average_data["src-tgt"] ]
             average_data["p-value"] = p_values
             average_data["not significant"] = average_data["p-value"] >= 0.05
-            average_data["significant"] = average_data["p-value"] > 0 and average_data["p-value"] < 0.05
-            average_data["very significant"] = average_data["p-value"] > 0 and average_data["p-value"] < 0.01
-            average_data["highly significant"] = average_data["p-value"] > 0 and average_data["p-value"] < 0.001
+            average_data["significant"] = average_data["p-value"] < 0.05
+            average_data["very significant"] = average_data["p-value"] < 0.01
+            average_data["highly significant"] = average_data["p-value"] < 0.001
             average_data.to_csv(average_output_file)
 
             
