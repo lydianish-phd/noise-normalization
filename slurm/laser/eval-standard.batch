@@ -43,21 +43,30 @@ VOCAB_FILE[4]=$DATASETS/oscar/mini/4M/bin/charobertaugc-charobertastd/dict.charo
 
 #------------------ FLORES ------------------#
 
-# NOISY_LANGS=cleaned.eng_Latn.copy
-# TARGET_LANG=cleaned.eng_Latn
+NOISY_LANGS=cleaned.eng_Latn.copy
+TARGET_LANG=cleaned.eng_Latn
+EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
+INPUT_DIR=$EXPERIMENT_DIR/tok/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
+CORPUS=flores200
+CORPUS_PARTS="dev devtest"
+
+#------- MULTILEXNORM ------------------#
+
+# NOISY_LANGS=cleaned.en.ref.copy
+# TARGET_LANG=cleaned.en.ref
 # EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
-# INPUT_DIR=$EXPERIMENT_DIR/tok/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}
-# CORPUS=flores200/100
-# CORPUS_PARTS="dev devtest"
+# INPUT_DIR=$EXPERIMENT_DIR/tok/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}/
+# CORPUS=multilexnorm2021
+# CORPUS_PARTS="train dev test"
 
 #------------------ LEXNORM ------------------#
 
-NOISY_LANGS=cleaned.uncased.raw.ref.copy
-TARGET_LANG=cleaned.uncased.raw.ref
-EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
-INPUT_DIR=$EXPERIMENT_DIR/tok/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}/
-CORPUS=lexnorm2015
-CORPUS_PARTS="train test"
+# NOISY_LANGS=cleaned.uncased.raw.ref.copy
+# TARGET_LANG=cleaned.uncased.raw.ref
+# EXPERIMENT_DIR=$EXPERIMENTS/noise-normalization/laser/experiment_025_lrec
+# INPUT_DIR=$EXPERIMENT_DIR/tok/${MODEL_NAME[$SLURM_ARRAY_TASK_ID]}/
+# CORPUS=lexnorm2015
+# CORPUS_PARTS="train test"
 
 #------------------ ROCSMT ------------------#
 
@@ -70,7 +79,7 @@ CORPUS_PARTS="train test"
 
 for CORPUS_PART in $CORPUS_PARTS
 do
-    OUTPUT_DIR=$INPUT_DIR/$CORPUS/$CORPUS_PART/standard
+    OUTPUT_DIR=$INPUT_DIR/$CORPUS/standard/$CORPUS_PART
     mkdir -p $OUTPUT_DIR
 
     echo "$CORPUS_PART"
@@ -79,7 +88,7 @@ do
 
     python3 $LASER/source/eval.py                \
         --base-dir $INPUT_DIR                         \
-        --corpus $CORPUS                        \
+        --corpus $CORPUS/standard                        \
         --corpus-part $CORPUS_PART               \
         --margin ratio                           \
         --src-encoder ${MODEL_PATH[$SLURM_ARRAY_TASK_ID]}  \
@@ -92,22 +101,22 @@ do
         --cosine-distances \
         --verbose 
     
-    # echo " - calculating xsim++"
+    echo " - calculating xsim++"
 
-    # python3 $LASER/source/eval.py                \
-    #     --base-dir $INPUT_DIR                         \
-    #     --corpus $CORPUS                         \
-    #     --corpus-part $CORPUS_PART               \
-    #     --margin ratio                           \
-    #     --src-encoder ${MODEL_PATH[$SLURM_ARRAY_TASK_ID]}  \
-    #     --src-vocab-file ${VOCAB_FILE[$SLURM_ARRAY_TASK_ID]} \
-    #     --tgt-encoder ${MODEL_PATH[0]}  \
-    #     --tgt-vocab-file ${VOCAB_FILE[0]} \
-    #     --src-langs $NOISY_LANGS      \
-    #     --tgt-langs $TARGET_LANG \
-    #     --tgt-aug-langs $TARGET_LANG \
-    #     --output-dir $OUTPUT_DIR \
-    #     --verbose 
+    python3 $LASER/source/eval.py                \
+        --base-dir $INPUT_DIR                         \
+        --corpus $CORPUS/standard                         \
+        --corpus-part $CORPUS_PART               \
+        --margin ratio                           \
+        --src-encoder ${MODEL_PATH[$SLURM_ARRAY_TASK_ID]}  \
+        --src-vocab-file ${VOCAB_FILE[$SLURM_ARRAY_TASK_ID]} \
+        --tgt-encoder ${MODEL_PATH[0]}  \
+        --tgt-vocab-file ${VOCAB_FILE[0]} \
+        --src-langs $NOISY_LANGS      \
+        --tgt-langs $TARGET_LANG \
+        --tgt-aug-langs $TARGET_LANG \
+        --output-dir $OUTPUT_DIR \
+        --verbose 
 
 done
 
