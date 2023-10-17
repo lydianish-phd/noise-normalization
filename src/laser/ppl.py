@@ -16,7 +16,7 @@ if __name__ == "__main__":
         data = f.read().split("\n")
 
     encodings = tokenizer(data, return_tensors="pt", padding="longest")
-    input_ids = encodings.input_ids
+    input_ids = encodings.input_ids.to(device)
     target_ids = input_ids.clone()
     target_ids[target_ids == tokenizer.pad_token_id] = -100
 
