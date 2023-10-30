@@ -29,14 +29,19 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$SCRATCH/miniconda3/lib
 INPUT_DIR=$DATASETS/multilexnorm2021/en
 OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_026
 
-# aligned files
-SOURCE_FILE=$INPUT_DIR/test/en.src.test.json
-REFERENCE_FILE=$INPUT_DIR/test/en.ref.test.json
-python $HOME/noise-normalization/src/corrector/scorer.py -s $SOURCE_FILE -r $REFERENCE_FILE -o $OUTPUT_DIR --aligned --baseline
+SPLITS="train dev test"
 
-# raw files
-SOURCE_FILE=$INPUT_DIR/test/en.src.test
-REFERENCE_FILE=$INPUT_DIR/test/en.ref.test
-python $HOME/noise-normalization/src/corrector/scorer.py -s $SOURCE_FILE -r $REFERENCE_FILE -o $OUTPUT_DIR --baseline
+for SPLIT in $SPLITS
+do
+    # aligned files
+    SOURCE_FILE=$INPUT_DIR/$SPLIT/en.src.$SPLIT.json
+    REFERENCE_FILE=$INPUT_DIR/$SPLIT/en.ref.$SPLIT.json
+    python $HOME/noise-normalization/src/corrector/scorer.py -s $SOURCE_FILE -r $REFERENCE_FILE -o $OUTPUT_DIR --aligned --baseline
 
+    # raw files
+    SOURCE_FILE=$INPUT_DIR/$SPLIT/en.src.$SPLIT
+    REFERENCE_FILE=$INPUT_DIR/$SPLIT/en.ref.$SPLIT
+    python $HOME/noise-normalization/src/corrector/scorer.py -s $SOURCE_FILE -r $REFERENCE_FILE -o $OUTPUT_DIR --baseline
+
+done
 echo "Baseline scores saved in $OUTPUT_DIR"
