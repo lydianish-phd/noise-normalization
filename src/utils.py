@@ -14,6 +14,8 @@ from colorama import Fore, Style
 from nltk.tokenize import TweetTokenizer
 import nltk; nltk.download('punkt')
 from nltk.translate import Alignment, alignment_error_rate
+import ctypes; libgcc_s = ctypes.CDLL('libgcc_s.so.1') # to use COMET
+
 
 #-----------------------------------------#
 #--------------- CONSTANTS ---------------#
@@ -531,8 +533,12 @@ def _multi_noise_labels_by_row(src, ref):
     })
 
 def noise_labels(source_file, reference_file):
-    sources = pd.read_json(source_file).set_index("index").rename(columns={"data": "sources"})
-    references = pd.read_json(reference_file).set_index("index").rename(columns={"data": "references"})
+    sources = pd.read_json(source_file).rename(columns={"data": "sources"})
+    if "index" in sources:
+        sources.set_index("index", inplace=True)
+    references = pd.read_json(reference_file).rename(columns={"data": "references"})
+    if "index" in references:
+        references.set_index("index", inplace=True)
     data = pd.concat([sources, references], axis=1)
 
     data[["binary_noise_labels", "multi_noise_labels"]] = pd.DataFrame(columns=["binary_noise_labels", "multi_noise_labels"])
@@ -992,8 +998,12 @@ def _index_alignments_by_row(src, pred):
     })
 
 def index_alignments(source_file, prediction_file):
-    sources = pd.read_json(source_file).set_index("index").rename(columns={ "data": "sources" })
-    predictions = pd.read_json(prediction_file).set_index("index").rename(columns={ "data": "predictions" })
+    sources = pd.read_json(source_file).rename(columns={ "data": "sources" })
+    if "index" in sources:
+        sources.set_index("index", inplace=True)
+    predictions = pd.read_json(prediction_file).rename(columns={ "data": "predictions" })
+    if "index" in predictions:
+        predictions.set_index("index", inplace=True)
     data = pd.concat([sources, predictions], axis=1)
 
     data["pairs"] = pd.DataFrame(columns=["pairs"])
