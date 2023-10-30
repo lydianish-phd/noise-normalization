@@ -26,7 +26,7 @@ model[11]="BARTENSHTEIN"
 
 echo "### Running $SLURM_JOB_NAME ###"
 
-set -x
+set -e
 
 module purge
 module load cuda/10.2
