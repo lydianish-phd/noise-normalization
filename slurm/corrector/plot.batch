@@ -7,6 +7,8 @@
 #SBATCH --time=24:00:00               # Time limit hrs:min:sec
 #SBATCH --output=/scratch/lnishimw/logs/noise-normalization/corrector/plot/corrector-plot_%j.log # Standard output and error log
 
+set -e
+
 echo "### Running $SLURM_JOB_NAME ###"
 
 source $HOME/.bashrc
@@ -17,10 +19,13 @@ source activate pt_env
 SCRIPTS_PATH=$HOME/noise-normalization/src/
 export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
-OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_011j
-DATA_PARAMS="uncased aligned"
+OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_026
+DATA_PARAMS="aligned en src test"
+METRICS="sacrebleu comet err fscore" #  "precision" "recall" "sacrebleu" "comet" "err" "accuracy" #
 
-for metric in "precision" "recall" "fscore" # "sacrebleu" "comet" "err" "accuracy" #
-do
-    python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -m $metric -l "fr_FR" #--zoom-out
-done
+# for metric in $METRICS
+# do
+#     python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -m $metric -l "fr_FR" --grayscale --zoom-out
+# done
+
+python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -m $METRICS -l "fr_FR" --grayscale --zoom-out

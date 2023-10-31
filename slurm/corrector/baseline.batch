@@ -22,7 +22,7 @@ source activate pt_env
 SCRIPTS_PATH=$HOME/noise-normalization/src/
 export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
-# to fix BLEU and COMET loading errors (form evaluate package)
+# to fix BLEU and COMET loading errors (from evaluate package)
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$SCRATCH/miniconda3/lib
 
 

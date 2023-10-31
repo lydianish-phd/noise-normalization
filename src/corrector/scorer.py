@@ -46,9 +46,9 @@ if __name__ == "__main__":
     else:
         all_scores = []
         if args.aligned:
-            output_file = os.path.join(args.output_dir, "scores.uncased.aligned.json")
+            output_file = os.path.join(args.output_dir, "scores.aligned" + source_filename)
             for filename in os.listdir(args.output_dir):
-                if fnmatch(filename, "*.uncased.aligned.norm.json"):
+                if fnmatch(filename, "*.aligned.norm.json"):
                     prediction_file = os.path.join(args.output_dir, filename)
                     filename_split = filename.split('.')
                     scores = {}
@@ -62,9 +62,9 @@ if __name__ == "__main__":
             with open(output_file, 'w') as f:
                 json.dump(all_scores, f)
         else:
-            output_file = os.path.join(args.output_dir, "scores.uncased.raw.json")
+            output_file = os.path.join(args.output_dir, "scores.raw." + source_filename + ".json")
             for filename in os.listdir(args.output_dir):
-                if fnmatch(filename, "*.uncased.raw.norm"):
+                if fnmatch(filename, "*.raw.norm"):
                     prediction_file = os.path.join(args.output_dir, filename)
                     filename_split = filename.split('.')
                     scores = {}

@@ -50,7 +50,12 @@ MARKERS = list('o^PDsp*X>h')
         return(COLORS[i%len(COLORS)])
     return COLORS[i]
  """
-def _colors(i):
+
+GRAYS = [ 'lightgray', 'black', 'darkgray', 'dimgray', 'silver', 'gray' ]
+
+def _colors(i, grayscale=False):
+    if grayscale:
+        return GRAYS[i]
     return plt.cm.tab20(i)
 
 def _markers(i):
@@ -678,7 +683,7 @@ def _plot_each_alpha(sources, hypotheses, output_dir):
         plt.savefig(output_dir + "plot_each_alpha_" + str(j) + ".pdf")
     plt.close('all')
 
-def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
+def _plot_scores_each_alpha(scores, data_params, output_dir, zoom, grayscale=False):
     alphas = sorted(list(scores))
     models = list(scores[alphas[0]])
     metrics = list(scores[alphas[0]][models[0]])
@@ -690,11 +695,11 @@ def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
     for i in range(len(metrics)):
         baseline = scores[alphas[0]][models[0]][metrics[i]]
         y_baseline = baseline if not zoom else 0
-        axs[i,0].axhline(y = y_baseline, color =_colors(0), linestyle = "dashed", label = "Identité")
+        axs[i,0].axhline(y = y_baseline, color =_colors(0, grayscale), linestyle = "dashed", label = "Identité")
         axs[i,0].annotate(metrics[i].upper() + "=" + _format_float(baseline), (alphas[-1], y_baseline))
         for k in range(1, len(models)):
             y_axis = [ scores[alpha][models[k]][metrics[i]] - (baseline if zoom else 0) for alpha in alphas ]
-            axs[i,0].plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
+            axs[i,0].plot(alphas, y_axis, color=_colors(k, grayscale), marker=_markers(k), label=models[k])
         axs[i,0].set(title=metrics[i] + (" $\Delta$" if zoom else ""))
         if not zoom:
             axs[i,0].set(ylim=[0,100])
@@ -706,33 +711,36 @@ def _plot_scores_each_alpha(scores, data_params, output_dir, zoom):
     plt.savefig(os.path.join(output_dir, "plot_scores_each_alpha.pdf"))
     plt.close('all')
 
-def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", zoom=False, lang="en_US"):
+def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", zoom=False, lang="en_US", grayscale=False, fig=None, ax=None):
     alphas = sorted(list(scores))
     models = list(scores[alphas[0]])
     models = models[:1] + sorted(models[1:])
-    models.remove(CorrectorModels.BART.name)
-    models.remove(CorrectorModels.SPANBERT.name)
+    if CorrectorModels.BART.name in models:
+        models.remove(CorrectorModels.BART.name)
+    if CorrectorModels.SPANBERT.name in models:
+        models.remove(CorrectorModels.SPANBERT.name)
     locale.setlocale(locale.LC_NUMERIC, lang)
     plt.rcdefaults()
     plt.rcParams['axes.formatter.use_locale'] = True
-    plt.clf()
-    fig, ax = plt.subplots()
+    if not fig or not ax:
+        plt.clf()
+        fig, ax = plt.subplots()
     baseline = scores[alphas[0]][models[0]][metric]
-    """
+    
     y_baseline = baseline if not zoom else 0
-    ax.axhline(y = y_baseline, color =_colors(0), linestyle = "dashed", label = "Identité")
+    ax.axhline(y = y_baseline, color =_colors(0, grayscale), linestyle = "dashed", label = "Identité")
     if metric == "sacrebleu":
         ax.text(8.25, y_baseline + 0.025, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
     elif metric == "comet":
-        ax.text(8.25, y_baseline + 0.2, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
+        ax.text(8.25, y_baseline + 0.05, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
     elif metric == "accuracy":
         ax.text(3, y_baseline + 0.05, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
     elif metric:
         ax.text(3, y_baseline + 0.2, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
-    """
+    
     for k in range(1, len(models)):
         y_axis = [ scores[alpha][models[k]][metric] - (baseline if zoom else 0) for alpha in alphas ]
-        ax.plot(alphas, y_axis, color=_colors(k), marker=_markers(k), label=models[k])
+        ax.plot(alphas, y_axis, color=_colors(k, grayscale), marker=_markers(k), label=models[k])
     ax.set(ylabel=_metrics_names(metric, lang)) # + (" $\Delta$" if zoom else ""))
     ax.set(xlabel="alpha")
     ax.set_xticks(alphas, [ alpha.replace('.', ',') for alpha in alphas])
@@ -743,8 +751,9 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     #fig.tight_layout(pad=1.5)
     handles, labels = ax.get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=3)
-    plt.savefig(os.path.join(output_dir, "plot_" + metric + "_each_alpha.pdf"))
-    plt.close('all')
+    #plt.savefig(os.path.join(output_dir, "plot_" + metric + "_each_alpha.pdf"))
+    #plt.close('all')
+    #return fig, ax
 
 def plot_all(sources, hypotheses, alpha, output_dir):
     os.makedirs(output_dir, exist_ok=True)
@@ -760,13 +769,13 @@ def plot_all_by_alpha(sources, hypotheses, output_dir):
     _plot_each_alpha(sources, hypotheses, output_dir)
     print("Figures saved in " + output_dir)
 
-def plot_scores_by_alpha(scores, data_params, output_dir, zoom=False, metric="", lang="en_US"):
+def plot_scores_by_alpha(scores, data_params, output_dir, zoom=False, metric="", lang="en_US", grayscale=False):
     os.makedirs(output_dir, exist_ok=True)
     print("Plotting scores of each model by alpha...")
     if metric:
-        _plot_score_each_alpha(scores, data_params, output_dir, metric, zoom, lang)
+        _plot_score_each_alpha(scores, data_params, output_dir, metric, zoom, lang, grayscale)
     else:
-        _plot_scores_each_alpha(scores, data_params, output_dir, zoom)
+        _plot_scores_each_alpha(scores, data_params, output_dir, zoom, grayscale)
     print("Figures saved in " + output_dir) 
 
 #--------------- Output generation functions ---------------#
@@ -936,6 +945,7 @@ def stats(source_file, prediction_file, aligned=True, baseline=False):
     return stats
 
 #--------------- Detector Metrics functions ---------------#
+
 def _binary_confustion_matrix_by_row(ref, pred):
     '''
     example: "see u 2morrow"
@@ -1055,6 +1065,7 @@ def aer(reference_file, prediction_file):
     return data["aer"].mean() * 100
     
 #--------------- Plot XSIM functions ---------------#
+
 ONE_TO_MANY = "o2m"
 MANY_TO_ONE = "m2o"
 MANY_TO_MANY = "m2m"

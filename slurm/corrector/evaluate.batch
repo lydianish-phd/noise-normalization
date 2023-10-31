@@ -12,7 +12,7 @@
 
 echo "### Running $SLURM_JOB_NAME ###"
 
-set -x
+set -e
 
 module purge
 module load cuda/10.2
@@ -25,13 +25,16 @@ source activate pt_env
 SCRIPTS_PATH=$HOME/noise-normalization/src/
 export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
-INPUT_DIR=$DATASETS/lexnorm2015
-OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_019d
+# to fix BLEU and COMET loading errors (from evaluate package)
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$SCRATCH/miniconda3/lib
+
+INPUT_DIR=$DATASETS/multilexnorm2021/en
+OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_026
 PREDICTIONS_DIR=$OUTPUT_DIR/predictions
-DATA_PARAMS="uncased aligned"
-DATA_PARAMS_EXT=$(echo $DATA_PARAMS | sed "s/ /./g") # uncased.raw
-SOURCE_FILE=$INPUT_DIR/test/test.$DATA_PARAMS_EXT.src.json
-REFERENCE_FILE=$INPUT_DIR/test/test.$DATA_PARAMS_EXT.ref.json
+DATA_PARAMS="aligned en src test"
+DATA_PARAMS_EXT=$(echo $DATA_PARAMS | sed "s/ /./g") #for example uncased.raw
+SOURCE_FILE=$INPUT_DIR/test/en.src.test.json
+REFERENCE_FILE=$INPUT_DIR/test/en.ref.test.json
 METRICS="sacrebleu ter wer"
 
 # echo "### Post-processing ###" 
@@ -54,6 +57,6 @@ do
     fi
 done
 
-echo "### Score plots ###" 
+# echo "### Score plots ###" 
 
-python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS --zoom-out
+# python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS --zoom-out --grayscale
