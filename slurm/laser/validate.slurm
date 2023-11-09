@@ -9,7 +9,7 @@
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
 #SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/validate/validate_%j.log # Standard output and error log
-#SBATCH --array=2-4
+#SBATCH --array=1-4
 
 set -e 
 

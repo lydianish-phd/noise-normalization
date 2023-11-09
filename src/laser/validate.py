@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 from embed import embed_sentences
 from score import read_embeddings
-from sklearn.metrics.pairwise import paired_cosine_distances
+from sklearn.metrics import mean_squared_error
 from pathlib import Path
 
 if __name__ == "__main__":
@@ -58,7 +58,6 @@ if __name__ == "__main__":
 		model = torch.load(src_model_file)
 		epoch = int(model["extra_state"]["train_iterator"]["epoch"])
 		steps = int(model["optimizer_history"][-1]["num_updates"])
-		train_distil_loss = model["extra_state"]['metrics']['train'][2][-1]['val'].numpy()
 		del model
 
 		src_ugc_embed_file = os.path.join(src_embed_dir, '_'.join([str(epoch), str(steps), ugc_filename + ".bin"]))
@@ -82,23 +81,20 @@ if __name__ == "__main__":
 			output=src_ugc_embed_file
 			)
 
-		X_gold = read_embeddings(tgt_embed_file)
-		X_std = read_embeddings(src_std_embed_file)
-		X_ugc = read_embeddings(src_ugc_embed_file)
+		X_gold = read_embeddings(tgt_embed_file, normalized=False)
+		X_std = read_embeddings(src_std_embed_file, normalized=False)
+		X_ugc = read_embeddings(src_ugc_embed_file, normalized=False)
 
-		cos_std_gold = paired_cosine_distances(X_std, X_gold).mean()
-		cos_ugc_gold = paired_cosine_distances(X_ugc, X_gold).mean()
-		cos_std_ugc = paired_cosine_distances(X_std, X_ugc).mean()
+		loss_std_gold = mean_squared_error(X_gold, X_std)
+		loss_ugc_gold = mean_squared_error(X_gold, X_ugc)
 
-		valid_distil_loss = cos_std_gold + cos_ugc_gold
+		valid_distil_loss = loss_std_gold + loss_ugc_gold
 
 		results.append({
 		"epoch": epoch, 
 		"steps": steps, 
-		"cos_std_gold": cos_std_gold,
-		"cos_ugc_gold": cos_ugc_gold,
-		"cos_std_ugc": cos_std_ugc,
-		"train_distil_loss": train_distil_loss,
+		"loss_std_gold": loss_std_gold,
+		"loss_ugc_gold": loss_ugc_gold,
 		"valid_distil_loss": valid_distil_loss
 		})
 

@@ -10,7 +10,7 @@ if __name__ == "__main__":
 
     models = [ f.name for f in os.scandir(args.input_dir) if f.is_dir() and f.name != "laser" ]
 
-    all_scores = pd.DataFrame(columns=["model", "epoch", "steps", "cos_std_gold", "cos_ugc_gold", "cos_std_ugc", "train_distil_loss", "valid_distil_loss" ])
+    all_scores = pd.DataFrame(columns=["model", "epoch", "steps", "loss_std_gold", "loss_ugc_gold", "valid_distil_loss" ])
 
     for model in models:
         scores = pd.read_csv(os.path.join(args.input_dir, model, "train_valid.csv"))
@@ -18,12 +18,10 @@ if __name__ == "__main__":
         all_scores = pd.concat([all_scores, scores], ignore_index=True)
 
     idx_best_valid_distil_loss = all_scores.groupby("model")["valid_distil_loss"].idxmin()
-    idx_best_cos_std_gold = all_scores.groupby("model")["cos_std_gold"].idxmin()
-    idx_best_cos_ugc_gold = all_scores.groupby("model")["cos_ugc_gold"].idxmin()
-    idx_best_cos_std_ugc = all_scores.groupby("model")["cos_std_ugc"].idxmin()
+    idx_best_loss_std_gold = all_scores.groupby("model")["loss_std_gold"].idxmin()
+    idx_best_loss_ugc_gold = all_scores.groupby("model")["loss_ugc_gold"].idxmin()
 
     all_scores.loc[idx_best_valid_distil_loss].to_csv(os.path.join(args.input_dir, "idx_best_valid_distil_loss" + ".csv" ))
-    all_scores.loc[idx_best_cos_std_gold].to_csv(os.path.join(args.input_dir, "idx_best_cos_std_gold" + ".csv" ))
-    all_scores.loc[idx_best_cos_ugc_gold].to_csv(os.path.join(args.input_dir, "idx_best_cos_ugc_gold" + ".csv" ))
-    all_scores.loc[idx_best_cos_std_ugc].to_csv(os.path.join(args.input_dir, "idx_best_cos_std_ugc" + ".csv" ))
+    all_scores.loc[idx_best_loss_std_gold].to_csv(os.path.join(args.input_dir, "idx_best_loss_std_gold" + ".csv" ))
+    all_scores.loc[idx_best_loss_ugc_gold].to_csv(os.path.join(args.input_dir, "idx_best_loss_ugc_gold" + ".csv" ))
     all_scores.to_csv(os.path.join(args.input_dir, "all_scores" + ".csv" ))
