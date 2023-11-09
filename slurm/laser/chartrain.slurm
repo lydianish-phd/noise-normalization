@@ -8,7 +8,7 @@
 #SBATCH --cpus-per-task=10	# number of cores per task (4x10 = 40 cores, or all the cores)
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=20:00:00
-#SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/laser/chartrain/chartrain_%j.log # Standard output and error log
+#SBATCH --output=/gpfsscratch/rech/rnh/udc54vm/logs/noise-normalization/laser/chartrain/chartrain_%j.log # Standard output and error log
 #SBATCH --array=1
 
 echo "### Running $SLURM_JOB_NAME ###"
