@@ -5,8 +5,8 @@ from scipy.stats import ttest_1samp
 
 input_dir = "/home/lnishimw/scratch/experiments/noise-normalization/laser/experiment_025_lrec/tok/laser/"
 
-corpus = "rocsmt"
-corpus_parts = ["test"]
+corpus = "multilexnorm2021"
+corpus_parts = ["train", "dev", "test"]
 metric = "ttr"
    
 for corpus_part in corpus_parts:

@@ -20,9 +20,9 @@ if __name__ == "__main__":
         prediction_file = args.source_file
         source_filename = os.path.basename(args.source_file)
         if args.aligned:
-            baseline_filename = "baseline." + '.'.join(source_filename.split('.')[1:-2]) + ".json"
+            baseline_filename = "baseline.aligned." + source_filename
         else:
-            baseline_filename = "baseline." + '.'.join(source_filename.split('.')[1:-1]) + ".json"
+            baseline_filename = "baseline.raw." + source_filename + ".json"
         output_file = os.path.join(args.output_dir, baseline_filename)
         scores = {}
         scores["model_name"] = "LAI"
@@ -35,7 +35,7 @@ if __name__ == "__main__":
         
         # reference stats file
         if args.aligned:
-            reference_stats_filename = "reference_stats." + '.'.join(source_filename.split('.')[1:-2]) + ".json"
+            reference_stats_filename = "reference_stats.aligned." + source_filename
             output_file = os.path.join(args.output_dir, reference_stats_filename)
             stats = {}
             stats["data_params"] = reference_stats_filename.split('.')[1:-1]
