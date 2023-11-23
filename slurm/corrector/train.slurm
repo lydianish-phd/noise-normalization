@@ -8,7 +8,7 @@
 #SBATCH --gres=gpu:1        # GPU nodes are only available in gpu partition
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=06:00:00                # Time limit hrs:min:sec
-#SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/corrector/train_%j.log # Standard output and error log
+#SBATCH --output=/gpfsscratch/rech/ncm/udc54vm/logs/noise-normalization/corrector/%x/%x_%j.log # Standard output and error log
 
 echo "### Running $SLURM_JOB_NAME ###"
 
