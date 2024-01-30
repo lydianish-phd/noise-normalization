@@ -808,11 +808,12 @@ def generate(alpha, models, sources, hypotheses):
     print("Generating mask predictions with alpha = " + str(alpha) + "...")
     hypotheses[str(alpha)] = unmask_batch(models, sources)
 
-def _confustion_matrix_by_row(src, ref, pred):
+def _confusion_matrix_by_row(src, ref, pred):
     '''
     example src: [ 'Jst', 'read', 'a', 'tweet', 'lol', 'and', 'l', 'o', 'v', 'e', 'it' ]
     example ref: [ 'just', 'read', 'a', 'tweet', 'laughing out loud', 'and', 'love', '', '', '', 'it' ]
     '''
+
     tn = tp = fn = fp = 0
     for (s, r, p) in zip(src, ref, pred):
         tn += (s == r) and (r == p)
@@ -840,24 +841,27 @@ def scorer(source_file, reference_file, prediction_file, metrics=[], aligned=Fal
     if aligned:
         sources = pd.read_json(source_file)[["data"]].rename(columns={"data": "sources"})
         references = pd.read_json(reference_file)[["data"]].rename(columns={"data": "references"})
-        if baseline:
-            predictions = pd.read_json(prediction_file)[["data"]].rename(columns={"data": "predictions"})
-        else:
+        # if baseline:
+        #     predictions = pd.read_json(prediction_file)[["data"]].rename(columns={"data": "predictions"})
+        # else:
+        try:
             predictions = load_dataset("json", data_files=prediction_file)["train"].to_pandas()[["top_output_sentence"]].rename(columns={"top_output_sentence": "predictions"})
+        except:
+            predictions = pd.read_json(prediction_file)[["data"]].rename(columns={"data": "predictions"})
         data = pd.concat([sources, references, predictions], axis=1)
-        
+
         data[["TN", "TP", "FN", "FP"]] = pd.DataFrame(columns=["TN", "TP", "FN", "FP"], dtype='Int64').fillna(0)
-        data[["TN", "TP", "FN", "FP"]] = data[["sources", "references", "predictions"]].apply(lambda x: _confustion_matrix_by_row(*x), axis=1)
-        confustion_matrix = data[["TN", "TP", "FN", "FP"]].sum()
+        data[["TN", "TP", "FN", "FP"]] = data[["sources", "references", "predictions"]].apply(lambda x: _confusion_matrix_by_row(*x), axis=1)
+        confusion_matrix = data[["TN", "TP", "FN", "FP"]].sum()
         
-        scores["accuracy"] = (confustion_matrix["TP"] + confustion_matrix["TN"]) / confustion_matrix.sum() * 100
-        scores["precision"] = confustion_matrix["TP"] / (confustion_matrix["TP"] + confustion_matrix["FP"]) * 100
+        scores["accuracy"] = (confusion_matrix["TP"] + confusion_matrix["TN"]) / confusion_matrix.sum() * 100
+        scores["precision"] = confusion_matrix["TP"] / (confusion_matrix["TP"] + confusion_matrix["FP"]) * 100
         scores["precision"] = np.nan_to_num(scores["precision"])
-        scores["recall"] = confustion_matrix["TP"] / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
+        scores["recall"] = confusion_matrix["TP"] / (confusion_matrix["TP"] + confusion_matrix["FN"]) * 100
         scores["recall"] = np.nan_to_num(scores["recall"])
         scores["fscore"] = 2 * scores["precision"] * scores["recall"] / (scores["precision"] + scores["recall"])
         scores["fscore"] = np.nan_to_num(scores["fscore"])
-        scores["err"] = (confustion_matrix["TP"] - confustion_matrix["FP"]) / (confustion_matrix["TP"] + confustion_matrix["FN"]) * 100
+        scores["err"] = (confusion_matrix["TP"] - confusion_matrix["FP"]) / (confusion_matrix["TP"] + confusion_matrix["FN"]) * 100
         
         data[["joined_sources", "joined_references", "joined_predictions"]] = data[["sources", "references", "predictions"]].apply(lambda x: _whitespace_join_by_row(*x), axis=1)
         sacrebleu = evaluate.load("sacrebleu")
@@ -946,7 +950,7 @@ def stats(source_file, prediction_file, aligned=True, baseline=False):
 
 #--------------- Detector Metrics functions ---------------#
 
-def _binary_confustion_matrix_by_row(ref, pred):
+def _binary_confusion_matrix_by_row(ref, pred):
     '''
     example: "see u 2morrow"
     example src labels: [ 0, O, 1 ]
@@ -971,13 +975,13 @@ def detector_metrics(gold_labels_file, prediction_file):
 
     labels = pd.concat([gold_labels, prediction_labels], axis=1)
     labels[["TN", "TP", "FN", "FP"]] = pd.DataFrame(columns=["TN", "TP", "FN", "FP"], dtype='Int64').fillna(0)
-    labels[["TN", "TP", "FN", "FP"]] = labels[["gold_labels", "prediction_labels"]].apply(lambda x: _binary_confustion_matrix_by_row(*x), axis=1)
-    labels_confustion_matrix = labels[["TN", "TP", "FN", "FP"]].sum()
+    labels[["TN", "TP", "FN", "FP"]] = labels[["gold_labels", "prediction_labels"]].apply(lambda x: _binary_confusion_matrix_by_row(*x), axis=1)
+    labels_confusion_matrix = labels[["TN", "TP", "FN", "FP"]].sum()
     
     label_scores = {}
-    label_scores["accuracy"] = (labels_confustion_matrix["TP"] + labels_confustion_matrix["TN"]) / labels_confustion_matrix.sum() * 100
-    label_scores["precision"] = labels_confustion_matrix["TP"] / (labels_confustion_matrix["TP"] + labels_confustion_matrix["FP"]) * 100
-    label_scores["recall"] = labels_confustion_matrix["TP"] / (labels_confustion_matrix["TP"] + labels_confustion_matrix["FN"]) * 100
+    label_scores["accuracy"] = (labels_confusion_matrix["TP"] + labels_confusion_matrix["TN"]) / labels_confusion_matrix.sum() * 100
+    label_scores["precision"] = labels_confusion_matrix["TP"] / (labels_confusion_matrix["TP"] + labels_confusion_matrix["FP"]) * 100
+    label_scores["recall"] = labels_confusion_matrix["TP"] / (labels_confusion_matrix["TP"] + labels_confusion_matrix["FN"]) * 100
     label_scores["fscore"] = 2 * label_scores["precision"] * label_scores["recall"] / (label_scores["precision"] + label_scores["recall"])
 
     return label_scores

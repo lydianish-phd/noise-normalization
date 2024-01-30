@@ -45,6 +45,7 @@ if __name__ == "__main__":
                 json.dump(stats, f)
     else:
         all_scores = []
+        source_filename = os.path.basename(args.source_file)
         if args.aligned:
             output_file = os.path.join(args.output_dir, "scores.aligned" + source_filename)
             for filename in os.listdir(args.output_dir):
