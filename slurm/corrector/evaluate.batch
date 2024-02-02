@@ -28,14 +28,14 @@ export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 # to fix BLEU and COMET loading errors (from evaluate package)
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$SCRATCH/miniconda3/lib
 
-INPUT_DIR=$DATASETS/multilexnorm2021/en
-OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_026b
+INPUT_DIR=$DATASETS/rocsmt
+OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_026d
 PREDICTIONS_DIR=$OUTPUT_DIR/predictions
 DATA_PARAMS="aligned en src test"
 DATA_PARAMS_EXT=$(echo $DATA_PARAMS | sed "s/ /./g") #for example uncased.raw
-SOURCE_FILE=$INPUT_DIR/test/en.src.test.json
-REFERENCE_FILE=$INPUT_DIR/test/en.ref.test.json
-METRICS="sacrebleu ter wer"
+SOURCE_FILE=$INPUT_DIR/test/tok/test.cased.raw.src
+REFERENCE_FILE=$INPUT_DIR/test/tok/test.cased.raw.ref
+METRICS="sacrebleu comet ter wer"
 
 # echo "### Post-processing ###" 
 
@@ -53,7 +53,7 @@ for DIR_PATH in $PREDICTIONS_DIR/*
 do
     if [ -d "$DIR_PATH" ]
     then
-        python $HOME/noise-normalization/src/corrector/scorer.py -s $SOURCE_FILE -r $REFERENCE_FILE -o $DIR_PATH --aligned #-m $METRICS
+        python $HOME/noise-normalization/src/corrector/scorer.py -s $SOURCE_FILE -r $REFERENCE_FILE -o $DIR_PATH --corrector-only -m $METRICS --baseline
     fi
 done
 

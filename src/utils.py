@@ -895,6 +895,7 @@ def _number_of_norms_by_row(src, pred):
     example src: [ 'Jst', 'read', 'a', 'tweet', 'lol', 'and', 'l', 'o', 'v', 'e', 'it' ]
     example pred: [ 'just', 'read', 'a', 'tweet', 'laughing out loud', 'and', 'love', '', '', '', 'it' ]
     '''
+
     nb_0 = nb_1_1 = nb_1_n = nb_n_1 = 0
     for i in range(len(src)):
         if src[i] == pred[i]:
@@ -923,10 +924,10 @@ def stats(source_file, prediction_file, aligned=True, baseline=False):
 
     if aligned:
         sources = pd.read_json(source_file)[["data"]].rename(columns={"data": "sources"})
-        if baseline:
-            predictions = pd.read_json(prediction_file)[["data"]].rename(columns={"data": "predictions"})
-        else:
+        try:
             predictions = load_dataset("json", data_files=prediction_file)["train"].to_pandas()[["top_output_sentence"]].rename(columns={"top_output_sentence": "predictions"})
+        except:
+            predictions = pd.read_json(prediction_file)[["data"]].rename(columns={"data": "predictions"})
         data = pd.concat([sources, predictions], axis=1)
 
         data[["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"]] = pd.DataFrame(columns=["NB_0", "NB_1_1", "NB_1_N", "NB_N_1"], dtype='Int64').fillna(0)
