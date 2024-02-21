@@ -11,14 +11,13 @@ if __name__ == "__main__":
     parser.add_argument("-a", "--aligned", dest="aligned", help="the data is aligned (1-1, 1-n, n-1 normalization)", default=False, action="store_true")
     parser.add_argument("-b", "--baseline", dest="baseline", help="generate leave-as-is baseline scores", default=False, action="store_true")
     parser.add_argument("-m", "--metrics", dest="metrics", help="space-separated list of metric names (sacrebleu, comet, ter, wer)", nargs="+", type=str, default=["sacrebleu", "comet"])
-
     args = parser.parse_args()
 
     os.makedirs(args.output_dir, exist_ok=True)
+    source_filename = os.path.basename(args.source_file)
     if args.baseline:
         # baseline scores file
         prediction_file = args.source_file
-        source_filename = os.path.basename(args.source_file)
         if args.aligned:
             baseline_filename = "baseline.aligned." + source_filename
         else:
