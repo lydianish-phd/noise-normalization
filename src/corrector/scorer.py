@@ -16,10 +16,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     os.makedirs(args.output_dir, exist_ok=True)
+    source_filename = os.path.basename(args.source_file)
     if args.baseline:
         # baseline scores file
         prediction_file = args.source_file
-        source_filename = os.path.basename(args.source_file)
         if args.aligned:
             baseline_filename = f"baseline.aligned.{source_filename}"
         else:

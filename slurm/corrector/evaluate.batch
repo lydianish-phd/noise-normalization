@@ -7,8 +7,8 @@
 #SBATCH --partition=gpu          # Name of the partition
 #SBATCH --gres=gpu:rtx8000:1     # GPU nodes are only available in gpu partition
 #SBATCH --hint=multithread       # we get physical cores not logical
-#SBATCH --time=48:00:00               # Time limit hrs:min:sec
-#SBATCH --output=/scratch/lnishimw/logs/noise-normalization/corrector/%x/%x_%j.log # Standard output and error log
+#SBATCH --time=01:00:00               # Time limit hrs:min:sec
+#SBATCH --output=/scratch/lnishimw/logs/noise-normalization/corrector/evaluate/corrector-evaluate_%j.log # Standard output and error log
 
 echo "### Running $SLURM_JOB_NAME ###"
 
@@ -31,7 +31,7 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$SCRATCH/miniconda3/lib
 INPUT_DIR=$DATASETS/rocsmt
 OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_026d
 PREDICTIONS_DIR=$OUTPUT_DIR/predictions
-DATA_PARAMS="aligned en src test"
+DATA_PARAMS="uncased raw"
 DATA_PARAMS_EXT=$(echo $DATA_PARAMS | sed "s/ /./g") #for example uncased.raw
 SOURCE_FILE=$INPUT_DIR/test/tok/test.cased.raw.src
 REFERENCE_FILE=$INPUT_DIR/test/tok/test.cased.raw.ref
