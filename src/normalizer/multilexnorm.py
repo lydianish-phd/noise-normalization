@@ -1,56 +1,34 @@
 
 import torch
 from transformers import (
-    DataCollatorForSeq2Seq,
-    Seq2SeqTrainingArguments,
-    Seq2SeqTrainer,
-    MBartForConditionalGeneration,
     MBart50TokenizerFast
 )
 
-
 WORD_SEPARATOR = "</w>"
 MASK_TOKEN = "<mask>"
-class MultiLexNormTokenizer:
-    def __init__(
-        self,
-        model_path="facebook/mbart-large-50",
-        lang="en_XX"
+MAX_LEN = 1024
+
+def init_multilexnorm_tokenizer(
+    model_name_or_path: str = "facebook/mbart-large-50",
+    lang: str = "en_XX",
+    sep_token: str = WORD_SEPARATOR,
     ):
-        self.tokenizer = MBart50TokenizerFast.from_pretrained(model_path, src_lang=lang, tgt_lang=lang)
-        self.tokenizer.add_special_tokens({'additional_special_tokens': [WORD_SEPARATOR]})
-        self.tokenizer.sep_token = WORD_SEPARATOR
+    return MBart50TokenizerFast.from_pretrained(
+        model_name_or_path,
+        src_lang=lang,
+        tgt_lang=lang,
+        sep_token=sep_token,
+        additional_special_tokens=[sep_token]
+    )
+   
+    # def detokenize(self, list_of_token_ids):
+    #     outputs = self.tokenizer.batch_decode(list_of_token_ids, skip_special_tokens=False)
+    #     return [ [word.strip() for word in self._clean_and_split_output(text)] for text in outputs]
 
-    def tokenize(self, list_of_split_texts, padding : bool | str = True):
-        return self.tokenizer.batch_encode_plus(
-            self._prepare_inputs(list_of_split_texts), 
-            return_tensors="pt", 
-            padding=padding, 
-            truncation=True
-        )
+    # def _clean_and_split_output(self, text):
+    #     text = text.replace(self.tokenizer.src_lang, '').replace(self.tokenizer.eos_token, '')
+    #     return text.split(self.tokenizer.sep_token)
     
-    def detokenize(self, list_of_token_ids):
-        outputs = self.tokenizer.batch_decode(list_of_token_ids, skip_special_tokens=False)
-        return [ [word.strip() for word in self._clean_and_split_output(text)] for text in outputs]
-
-    def _clean_and_split_output(self, text):
-        text = text.replace(self.tokenizer.src_lang, '').replace(self.tokenizer.eos_token, '')
-        return text.split(self.tokenizer.sep_token)
-    
-    def _prepare_inputs(self, list_of_split_texts):
-        return [ f' {self.tokenizer.sep_token} '.join(words) for words in list_of_split_texts]
-
-
-class DataCollatorForMultiLexNorm(DataCollatorForSeq2Seq):
-    def __init__(self, tokenizer):
-        super().__init__(tokenizer)
-        self.tokenizer = tokenizer
-
-    def __call__(self, features):
-        labels = [feature.pop("labels") for feature in features]
-        batch = super().__call__(features)
-        batch["labels"] = labels
-        return batch
 
 def split_input(text):
     return text.split()
@@ -78,9 +56,9 @@ def mask_or_corrupt(span, span_len, mask_prob=0.35, corrupt_prob=0.9, mask_token
 
     return span.split()
 
-def preprocess_input(text):
-    src_text = []
-    tgt_text = []
+def preprocess_input(text, sep_token=WORD_SEPARATOR):
+    src_words = []
+    tgt_words = []
     words = split_input(text)
     span_start_idx = 0
     span_len = 0
@@ -90,17 +68,21 @@ def preprocess_input(text):
         if span_len > 0:
             span = ' '.join(words[span_start_idx:span_start_idx+span_len])
             new_span_words = mask_or_corrupt(span, span_len)
-            src_text.extend(new_span_words)
-            tgt_text.append(span)
-            tgt_text.extend([''] * (len(new_span_words) - 1))
+            src_words.extend(new_span_words)
+            tgt_words.append(span)
+            tgt_words.extend([''] * (len(new_span_words) - 1))
             span_start_idx += span_len
         else:
-            src_text.append(words[span_start_idx])
-            tgt_text.append(words[span_start_idx])
+            src_words.append(words[span_start_idx])
+            tgt_words.append(words[span_start_idx])
             span_start_idx +=1
+    src_text = _join_input_words(src_words, sep_token)
+    tgt_text = _join_input_words(tgt_words, sep_token)
     return src_text, tgt_text
 
-    
+def _join_input_words(words, sep_token=WORD_SEPARATOR):
+    return f'{sep_token}'.join(words)
+
 def preprocess_monolingual_data(examples, tokenizer):
     src_texts = []
     tgt_texts = []
@@ -109,10 +91,9 @@ def preprocess_monolingual_data(examples, tokenizer):
         src_texts.append(src_text)
         tgt_texts.append(tgt_text)
 
-    model_inputs = tokenizer.tokenize(src_texts)
-    labels = tokenizer.tokenize(tgt_texts, padding="max_length")
+    model_inputs = tokenizer(src_texts, return_tensors="pt", padding="max_length", truncation=True)
+    labels = tokenizer(tgt_texts, return_tensors="pt", padding="max_length", truncation=True)
     model_inputs["labels"] = labels["input_ids"]
     return model_inputs
 
 
-    

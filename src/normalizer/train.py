@@ -99,6 +99,9 @@ if __name__=="__main__":
     # train_data = CustomIterableDataset(train_data, samples=260000*2048) # samples needed to exhaust all data
     valid_data = interleave_datasets([data["valid"] for data in data.values()], seed=args.seed, stopping_strategy="all_exhausted")
 
+    # tokenized_datasets = raw_datasets.map(preprocess_function, batched=True)
+    # model = AutoModelForSeq2SeqLM.from_pretrained(model_checkpoint)
+
     print("Defining initialisation checkpoint...")
 
     xlm_checkpoint = "cardiffnlp/twitter-xlm-roberta-base"
