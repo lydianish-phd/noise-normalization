@@ -4,6 +4,9 @@ from transformers import (
     MBart50TokenizerFast
 )
 
+
+## ----------------- Tokenizer ----------------- ##
+
 WORD_SEPARATOR = "</w>"
 MASK_TOKEN = "<mask>"
 MAX_LEN = 1024
@@ -129,11 +132,11 @@ def corrupt_many_to_one(span, local_alphabet):
 ## ----------------- Preprocessing ----------------- ##
 
 
-def preprocess_monolingual_data(examples, tokenizer):
+def preprocess_train_data(examples, tokenizer):
     src_texts = []
     tgt_texts = []
     for text in examples['text']:
-        src_text, tgt_text = preprocess_input(text)
+        src_text, tgt_text = _preprocess_input(text)
         src_texts.append(src_text)
         tgt_texts.append(tgt_text)
 
@@ -142,7 +145,7 @@ def preprocess_monolingual_data(examples, tokenizer):
     model_inputs["labels"] = labels["input_ids"]
     return model_inputs
 
-def preprocess_input(text, sep_token=WORD_SEPARATOR, mask_prob=0.35, mask_token=MASK_TOKEN):
+def _preprocess_input(text, sep_token=WORD_SEPARATOR, mask_prob=0.35, mask_token=MASK_TOKEN):
     src_words = []
     tgt_words = []
     words = _split_input(text)
