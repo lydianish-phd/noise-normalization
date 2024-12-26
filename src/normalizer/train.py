@@ -47,7 +47,7 @@ if __name__=="__main__":
     print("Loading datasets...")
     data_path =  os.path.join(os.environ["DATASETS"], "rosonar/monolingual/oscar2301_eng_decontam_part2-0.txt")
     data = load_dataset("text", data_files=data_path)
-    data = data.train_test_split(test_size=0.01)
+    data = data["train"].train_test_split(test_size=0.01)
     
     print("Preprocessing data...")
     
