@@ -1,17 +1,13 @@
 import os, argparse
 import torch
-import evaluate
 from transformers import (
     DataCollatorForSeq2Seq,
     Seq2SeqTrainingArguments,
     Seq2SeqTrainer,
-    MBartForConditionalGeneration,
     EarlyStoppingCallback,
 )
 from multilexnorm import (
-    init_multilexnorm_tokenizer,
-    preprocess_input,
-    postprocess_output
+    MultiLexNormalizer
 )
 from datasets import (
     load_dataset,
@@ -38,44 +34,11 @@ if __name__=="__main__":
 
     accelerator = Accelerator()
 
-    print("Initializing tokenizer, model and metric...")
+    print("Initializing MultiLexNorm model...")
     
     model_checkpoint = "facebook/mbart-large-50"
-    tokenizer = init_multilexnorm_tokenizer(model_checkpoint, "en_XX")
-    model = MBartForConditionalGeneration.from_pretrained(model_checkpoint)
-    chrf_metric = evaluate.load("chrf")
-
-    print("Defining data preprocessing and postprocessing functions...")
+    normalizer = MultiLexNormalizer(model_checkpoint, "en_XX")
     
-    def preprocess_train_data(examples):
-        src_texts = []
-        tgt_texts = []
-        for text in examples['text']:
-            src_text, tgt_text = preprocess_input(text, args.mask_prob, tokenizer.mask_token, tokenizer.sep_token)
-            src_texts.append(src_text)
-            tgt_texts.append(tgt_text)
-        model_inputs = tokenizer(src_texts, return_tensors="pt", padding="max_length", truncation=True)
-        labels = tokenizer(tgt_texts, return_tensors="pt", padding="max_length", truncation=True)
-        model_inputs["labels"] = labels["input_ids"]
-        return model_inputs
-
-    def postprocess_text(preds, labels):
-        preds = [ ' '.join(postprocess_output(text, tokenizer.src_lang, tokenizer.sep_token, tokenizer.eos_token)) for text in preds ]
-        labels = [ [' '.join(postprocess_output(text, tokenizer.src_lang, tokenizer.sep_token, tokenizer.eos_token))] for text in labels ]
-        return preds, labels
-    
-    def compute_metrics(eval_preds):
-        preds, labels = eval_preds
-        if isinstance(preds, tuple):
-            preds = preds[0]
-        decoded_preds = tokenizer.batch_decode(preds, skip_special_tokens=False)
-        # Replace -100 in the labels as we can't decode them.
-        labels[labels == -100] = tokenizer.pad_token_id
-        decoded_labels = tokenizer.batch_decode(labels, skip_special_tokens=False)
-        decoded_preds, decoded_labels = postprocess_text(decoded_preds, decoded_labels)
-        result = chrf_metric.compute(predictions=decoded_preds, references=decoded_labels, word_order=2) # word_order=2 for chrf++
-        return {"chrf++": result["score"]}
-
     print("Loading datasets...")
     
     data_path =  os.path.join(os.environ["DATASETS"], "rosonar/monolingual")
@@ -85,11 +48,11 @@ if __name__=="__main__":
     print("Preprocessing data...")
     
     torch.manual_seed(args.seed+DATA_SEED_OFFSET*2)
-    tok_data = data.map(preprocess_train_data, batched=True, fn_kwargs={"tokenizer": tokenizer}, remove_columns=["text"])
+    tok_data = data.map(normalizer.preprocess_train_data, batched=True, remove_columns=["text"])
 
     print("Instantiating data collator...")
 
-    data_collator = accelerator.prepare(DataCollatorForSeq2Seq(tokenizer, model=model))
+    data_collator = accelerator.prepare(DataCollatorForSeq2Seq(normalizer.tokenizer, model=normalizer.model))
 
     print("Training student model...")
 
@@ -130,14 +93,14 @@ if __name__=="__main__":
     )
 
     trainer = Seq2SeqTrainer(
-        model=model,
+        model=normalizer.model,
         args=training_args,
         train_dataset=tok_data["train"],
         eval_dataset=tok_data["valid"],
         data_collator=data_collator,
-        tokenizer=tokenizer,
+        tokenizer=normalizer.tokenizer,
         callbacks=[EarlyStoppingCallback(early_stopping_patience=10)],
-        compute_metrics=compute_metrics,
+        compute_metrics=normalizer.compute_metrics,
     )
 
     resume_from_checkpoint = args.resume_last and os.path.exists(checkpoint_dir) and len(os.listdir(checkpoint_dir)) > 0

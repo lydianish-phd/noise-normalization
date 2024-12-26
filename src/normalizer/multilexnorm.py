@@ -1,29 +1,115 @@
 
 import torch
 from transformers import (
-    MBart50TokenizerFast
+    MBart50TokenizerFast,
+    MBartForConditionalGeneration,
 )
-
-
-## ----------------- Tokenizer ----------------- ##
+import evaluate
 
 WORD_SEPARATOR = "<s>" # mBART's unused CLS token as separator token for words
 MASK_TOKEN = "<mask>"
 EOS_TOKEN = "</s>"
 MAX_LEN = 512
 
-def init_multilexnorm_tokenizer(
-    model_name_or_path: str = "facebook/mbart-large-50",
-    lang: str = "en_XX",
-    sep_token: str = WORD_SEPARATOR,
+class MultiLexNormalizer:
+    def __init__(
+            self,
+            model_name_or_path: str = "facebook/mbart-large-50",
+            lang: str = "en_XX",
+            sep_token: str = WORD_SEPARATOR,
+            metric: str = "chrf",
     ):
-    return MBart50TokenizerFast.from_pretrained(
-        model_name_or_path,
-        src_lang=lang,
-        tgt_lang=lang,
-        sep_token=sep_token,
-    )
-   
+        self.tokenizer = MBart50TokenizerFast.from_pretrained(
+            model_name_or_path,
+            src_lang=lang,
+            tgt_lang=lang,
+            sep_token=sep_token,
+        )
+        self.model = MBartForConditionalGeneration.from_pretrained(model_name_or_path)
+        self.metric = evaluate.load(metric)
+
+    def preprocess_train_data(self, examples):
+        src_texts = []
+        tgt_texts = []
+        for text in examples['text']:
+            src_text, tgt_text = self._preprocess_input(text, mask_prob=0.35)
+            src_texts.append(src_text)
+            tgt_texts.append(tgt_text)
+        model_inputs = self.tokenizer(src_texts, return_tensors="pt", padding="max_length", truncation=True)
+        labels = self.tokenizer(tgt_texts, return_tensors="pt", padding="max_length", truncation=True)
+        model_inputs["labels"] = labels["input_ids"]
+        return model_inputs
+    
+    def postprocess_text(self, preds, labels):
+        preds = [ ' '.join(self._postprocess_output(text)) for text in preds ]
+        labels = [ [' '.join(self._postprocess_output(text))] for text in labels ]
+        return preds, labels
+    
+    def compute_metrics(self, eval_preds):
+        preds, labels = eval_preds
+        if isinstance(preds, tuple):
+            preds = preds[0]
+        decoded_preds = self.tokenizer.batch_decode(preds, skip_special_tokens=False)
+        # Replace -100 in the labels as we can't decode them.
+        labels[labels == -100] = self.tokenizer.pad_token_id
+        decoded_labels = self.tokenizer.batch_decode(labels, skip_special_tokens=False)
+        decoded_preds, decoded_labels = self.postprocess_text(decoded_preds, decoded_labels)
+        if self.metric.name == "chr_f":
+            metric_name = "chrf++" # word_order=2
+            result = self.metric.compute(predictions=decoded_preds, references=decoded_labels, word_order=2) 
+        else:
+            metric_name = self.metric.name
+            result = self.metric.compute(predictions=decoded_preds, references=decoded_labels)
+        return {metric_name: result["score"]}
+    
+    ## ----------------- Private Methods ----------------- ##
+
+    def _preprocess_input(self, text, mask_prob=0.35):
+        src_words = []
+        tgt_words = []
+        words = self._split_input(text)
+        local_alphabet = list(set(list(text)))
+        span_start_idx = 0
+        span_len = 0
+        while span_start_idx < len(words):
+            span_len = int(torch.poisson(torch.tensor([1.0])).item())
+            span_len = min(span_len, len(words) - span_start_idx)
+            if span_len > 0:
+                span = ' '.join(words[span_start_idx:span_start_idx+span_len])
+                new_span_words = self._mask_or_corrupt(span, span_len, local_alphabet, mask_prob, self.tokenizer.mask_token)
+                src_words.extend(new_span_words)
+                tgt_words.append(span)
+                tgt_words.extend([''] * (len(new_span_words) - 1))
+                span_start_idx += span_len
+            else:
+                src_words.append(words[span_start_idx])
+                tgt_words.append(words[span_start_idx])
+                span_start_idx +=1
+        src_text = self._join_input_words(src_words, self.tokenizer.sep_token)
+        tgt_text = self._join_input_words(tgt_words, self.tokenizer.sep_token)
+        return src_text, tgt_text
+    
+    def _mask_or_corrupt(self, span, span_len, local_alphabet, mask_prob=0.35):
+        if torch.rand(1) < mask_prob:
+            span = self.tokenizer.mask_token
+        else:
+            if span_len == 1:
+                span = corrupt_one_to_one_or_many(span, local_alphabet)
+            elif span_len > 1:
+                span = corrupt_many_to_one(span, local_alphabet)
+        return span.split()
+
+    def _split_input(self, text):
+        return text.split()
+
+    def _join_input_words(self, words):
+        return f'{self.tokenizer.sep_token}'.join(words)
+    
+    def _postprocess_output(self, text):
+        text = text.replace(self.tokenizer.src_lang, '').replace(self.tokenizer.eos_token, '')
+        return [ word.strip() for word in text.split(self.tokenizer.sep_token) ]
+
+
 ## ----------------- Transformations ----------------- ##
 
 def character_substitution(span, local_alphabet):
@@ -123,56 +209,4 @@ def corrupt_one_to_one_or_many(span, local_alphabet):
 def corrupt_many_to_one(span, local_alphabet):
     transformation = torch.randint(0, len(TRANSFORMATIONS_MANY_TO_ONE), (1,)).item()
     return TRANSFORMATIONS_MANY_TO_ONE[transformation](span, local_alphabet)
-
-
-## ----------------- Preprocessing ----------------- ##
-
-def preprocess_input(text, mask_prob=0.35, mask_token=MASK_TOKEN, sep_token=WORD_SEPARATOR):
-    src_words = []
-    tgt_words = []
-    words = _split_input(text)
-    local_alphabet = list(set(list(text)))
-    span_start_idx = 0
-    span_len = 0
-    while span_start_idx < len(words):
-        span_len = int(torch.poisson(torch.tensor([1.0])).item())
-        span_len = min(span_len, len(words) - span_start_idx)
-        if span_len > 0:
-            span = ' '.join(words[span_start_idx:span_start_idx+span_len])
-            new_span_words = _mask_or_corrupt(span, span_len, local_alphabet, mask_prob, mask_token)
-            src_words.extend(new_span_words)
-            tgt_words.append(span)
-            tgt_words.extend([''] * (len(new_span_words) - 1))
-            span_start_idx += span_len
-        else:
-            src_words.append(words[span_start_idx])
-            tgt_words.append(words[span_start_idx])
-            span_start_idx +=1
-    src_text = _join_input_words(src_words, sep_token)
-    tgt_text = _join_input_words(tgt_words, sep_token)
-    return src_text, tgt_text
-
-
-def _mask_or_corrupt(span, span_len, local_alphabet, mask_prob=0.35, mask_token=MASK_TOKEN):
-    if torch.rand(1) < mask_prob:
-        span = mask_token
-    else:
-        if span_len == 1:
-            span = corrupt_one_to_one_or_many(span, local_alphabet)
-        elif span_len > 1:
-            span = corrupt_many_to_one(span, local_alphabet)
-    return span.split()
-
-def _split_input(text):
-    return text.split()
-
-def _join_input_words(words, sep_token=WORD_SEPARATOR):
-    return f'{sep_token}'.join(words)
-
-
-## ----------------- Postprocessing ----------------- ##
-
-def postprocess_output(text, lang="en_XX", sep_token=WORD_SEPARATOR, eos_token=EOS_TOKEN):
-    text = text.replace(lang, '').replace(eos_token, '')
-    return [ word.strip() for word in text.split(sep_token) ]
 
