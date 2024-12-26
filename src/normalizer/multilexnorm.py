@@ -59,12 +59,16 @@ def character_insertion(span, local_alphabet):
     return new_span
 
 def character_deletion(span, local_alphabet=None):
+    if len(span) < 2:
+        return span
     # select a random index to delete
     idx = torch.randint(0, len(span), (1,)).item()
     new_span = span[:idx] + span[idx+1:]
     return new_span
 
 def character_swap(span, local_alphabet=None):
+    if len(span) < 2:
+        return span
     # select a random index to swap with the next character
     idx = torch.randint(0, len(span)-1, (1,)).item()
     new_span = span[:idx] + span[idx+1] + span[idx] + span[idx+2:]
@@ -89,6 +93,8 @@ def all_caps_or_lowercase(span, local_alphabet=None):
     return new_span
 
 def word_truncation(span, local_alphabet=None):
+    if len(span) < 2:
+        return span
     # select a random index to truncate starting from half the word length
     idx = torch.randint(len(span)//2, len(span), (1,)).item()
     new_span = span[:idx]
