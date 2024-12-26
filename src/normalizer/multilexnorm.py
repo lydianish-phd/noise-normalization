@@ -149,7 +149,7 @@ def _preprocess_input(text, sep_token=WORD_SEPARATOR, mask_prob=0.35, mask_token
     src_words = []
     tgt_words = []
     words = _split_input(text)
-    local_alphabet = set(list(text))
+    local_alphabet = list(set(list(text)))
     span_start_idx = 0
     span_len = 0
     while span_start_idx < len(words):
