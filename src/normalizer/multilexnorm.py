@@ -76,7 +76,7 @@ class MultiLexNormalizer:
             span_len = min(span_len, len(words) - span_start_idx)
             if span_len > 0:
                 span = ' '.join(words[span_start_idx:span_start_idx+span_len])
-                new_span_words = self._mask_or_corrupt(span, span_len, local_alphabet, mask_prob, self.tokenizer.mask_token)
+                new_span_words = self._mask_or_corrupt(span, span_len, local_alphabet, mask_prob)
                 src_words.extend(new_span_words)
                 tgt_words.append(span)
                 tgt_words.extend([''] * (len(new_span_words) - 1))
@@ -85,8 +85,8 @@ class MultiLexNormalizer:
                 src_words.append(words[span_start_idx])
                 tgt_words.append(words[span_start_idx])
                 span_start_idx +=1
-        src_text = self._join_input_words(src_words, self.tokenizer.sep_token)
-        tgt_text = self._join_input_words(tgt_words, self.tokenizer.sep_token)
+        src_text = self._join_input_words(src_words)
+        tgt_text = self._join_input_words(tgt_words)
         return src_text, tgt_text
     
     def _mask_or_corrupt(self, span, span_len, local_alphabet, mask_prob=0.35):
