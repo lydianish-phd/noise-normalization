@@ -9,6 +9,7 @@ from transformers import (
 
 WORD_SEPARATOR = "<s>" # mBART's unused CLS token as separator token for words
 MASK_TOKEN = "<mask>"
+EOS_TOKEN = "</s>"
 MAX_LEN = 512
 
 def init_multilexnorm_tokenizer(
@@ -23,17 +24,7 @@ def init_multilexnorm_tokenizer(
         sep_token=sep_token,
     )
    
-    # def detokenize(self, list_of_token_ids):
-    #     outputs = self.tokenizer.batch_decode(list_of_token_ids, skip_special_tokens=False)
-    #     return [ [word.strip() for word in self._clean_and_split_output(text)] for text in outputs]
-
-    # def _clean_and_split_output(self, text):
-    #     text = text.replace(self.tokenizer.src_lang, '').replace(self.tokenizer.eos_token, '')
-    #     return text.split(self.tokenizer.sep_token)
-    
-
 ## ----------------- Transformations ----------------- ##
-
 
 def character_substitution(span, local_alphabet):
     # if local_alphabet is not provided, use the characters in the span
@@ -136,21 +127,7 @@ def corrupt_many_to_one(span, local_alphabet):
 
 ## ----------------- Preprocessing ----------------- ##
 
-
-def preprocess_train_data(examples, tokenizer):
-    src_texts = []
-    tgt_texts = []
-    for text in examples['text']:
-        src_text, tgt_text = _preprocess_input(text)
-        src_texts.append(src_text)
-        tgt_texts.append(tgt_text)
-
-    model_inputs = tokenizer(src_texts, return_tensors="pt", padding="max_length", truncation=True)
-    labels = tokenizer(tgt_texts, return_tensors="pt", padding="max_length", truncation=True)
-    model_inputs["labels"] = labels["input_ids"]
-    return model_inputs
-
-def _preprocess_input(text, sep_token=WORD_SEPARATOR, mask_prob=0.35, mask_token=MASK_TOKEN):
+def preprocess_input(text, mask_prob=0.35, mask_token=MASK_TOKEN, sep_token=WORD_SEPARATOR):
     src_words = []
     tgt_words = []
     words = _split_input(text)
@@ -191,4 +168,11 @@ def _split_input(text):
 
 def _join_input_words(words, sep_token=WORD_SEPARATOR):
     return f'{sep_token}'.join(words)
+
+
+## ----------------- Postprocessing ----------------- ##
+
+def postprocess_output(text, lang="en_XX", sep_token=WORD_SEPARATOR, eos_token=EOS_TOKEN):
+    text = text.replace(lang, '').replace(eos_token, '')
+    return [ word.strip() for word in text.split(sep_token) ]
 
