@@ -52,7 +52,7 @@ if __name__=="__main__":
     print("Preprocessing data...")
     
     torch.manual_seed(args.seed)
-    tok_data = data.map(preprocess_train_data, batched=True, fn_kwargs={"tokenizer": tokenizer})
+    tok_data = data.map(preprocess_train_data, batched=True, fn_kwargs={"tokenizer": tokenizer}, remove_columns=["text"])
 
     print("Instantiating data collator...")
 
