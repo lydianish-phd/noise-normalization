@@ -45,8 +45,7 @@ if __name__=="__main__":
 
 
     print("Loading datasets...")
-
-    data_path = "/home/lnishimw/scratch/datasets/rosonar/monolingual/augmented/eng/oscar2301_eng_decontam_part2_chunks/orig/oscar2301_eng_decontam_part2-0.txt"
+    data_path =  os.path.join(os.environ["DATASETS"], "rosonar/monolingual/oscar2301_eng_decontam_part2-0.txt")
     data = load_dataset("text", data_files=data_path)
     data = data.train_test_split(test_size=0.01)
     
@@ -76,7 +75,7 @@ if __name__=="__main__":
         report_to="tensorboard",
         push_to_hub=False,
         dataloader_num_workers=args.dataloader_workers,
-        per_device_train_batch_size=16,
+        per_device_train_batch_size=8,
         gradient_accumulation_steps=args.accumulation_steps,
         eval_accumulation_steps=args.accumulation_steps,
         remove_unused_columns=False,
