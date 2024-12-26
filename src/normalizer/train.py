@@ -46,8 +46,8 @@ if __name__=="__main__":
 
     print("Loading datasets...")
     data_path =  os.path.join(os.environ["DATASETS"], "rosonar/monolingual/oscar2301_eng_decontam_part2-0.txt")
-    data = load_dataset("text", data_files=data_path)
-    data = data["train"].train_test_split(test_size=0.01)
+    data = load_dataset("text", data_files=data_path, streaming=True)
+    #data = data["train"].train_test_split(test_size=0.01)
     
     print("Preprocessing data...")
     
@@ -68,16 +68,16 @@ if __name__=="__main__":
         log_level="info",
         logging_dir=f"{args.output_dir}/tensorboard",
         logging_strategy="steps",
-        eval_strategy="steps",
+        #eval_strategy="steps",
         save_strategy="steps",
-        load_best_model_at_end=True,
-        metric_for_best_model="loss",
+        #load_best_model_at_end=True,
+        #metric_for_best_model="loss",
         report_to="tensorboard",
         push_to_hub=False,
         dataloader_num_workers=args.dataloader_workers,
         per_device_train_batch_size=8,
         gradient_accumulation_steps=args.accumulation_steps,
-        eval_accumulation_steps=args.accumulation_steps,
+        #eval_accumulation_steps=args.accumulation_steps,
         remove_unused_columns=False,
         num_train_epochs=10,
         warmup_steps=10_000,
@@ -89,7 +89,7 @@ if __name__=="__main__":
         weight_decay=0.01,
         save_steps=20_000,
         logging_steps=100,
-        eval_steps=500, #20_000,
+        #eval_steps=20_000,
         seed=args.seed,
         resume_from_checkpoint=checkpoint_dir
     )
@@ -98,7 +98,7 @@ if __name__=="__main__":
         model=model,
         args=training_args,
         train_dataset=tok_data["train"],
-        eval_dataset=tok_data["test"],
+        #eval_dataset=tok_data["test"],
         data_collator=data_collator,
         tokenizer=tokenizer,
         callbacks=[EarlyStoppingCallback(early_stopping_patience=10)],
