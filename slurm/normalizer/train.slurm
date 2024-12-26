@@ -9,7 +9,7 @@
 #SBATCH --cpus-per-task=24	# number of cores per task (8x8 = 64 cores, or all the cores)
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=1:00:00                # Time limit hrs:min:sec
-#SBATCH --output=/lustre/fsn1/projects/rech/rnh/udc54vm/logs/robust-embeddings/mining/%x/%x_%j.log # Standard output and error log
+#SBATCH --output=/lustre/fsn1/projects/rech/rnh/udc54vm/logs/noise-normalization/normalizer/%x/%x_%j.log # Standard output and error log
 #SBATCH --exclusive
 ##SBATCH --qos=qos_gpu-t4
 
