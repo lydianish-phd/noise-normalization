@@ -9,7 +9,7 @@ from transformers import (
 
 WORD_SEPARATOR = "</w>"
 MASK_TOKEN = "<mask>"
-MAX_LEN = 1024
+MAX_LEN = 512
 
 def init_multilexnorm_tokenizer(
     model_name_or_path: str = "facebook/mbart-large-50",
