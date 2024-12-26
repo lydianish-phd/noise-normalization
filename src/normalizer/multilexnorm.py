@@ -7,9 +7,9 @@ from transformers import (
 
 ## ----------------- Tokenizer ----------------- ##
 
-WORD_SEPARATOR = "</w>"
+WORD_SEPARATOR = "<s>" # mBART's unused CLS token as separator token for words
 MASK_TOKEN = "<mask>"
-MAX_LEN = 512 + 2
+MAX_LEN = 512
 
 def init_multilexnorm_tokenizer(
     model_name_or_path: str = "facebook/mbart-large-50",
@@ -21,7 +21,6 @@ def init_multilexnorm_tokenizer(
         src_lang=lang,
         tgt_lang=lang,
         sep_token=sep_token,
-        additional_special_tokens=[sep_token]
     )
    
     # def detokenize(self, list_of_token_ids):
