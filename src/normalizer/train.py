@@ -102,7 +102,7 @@ if __name__=="__main__":
         #eval_dataset=tok_data["test"],
         data_collator=data_collator,
         tokenizer=tokenizer,
-        callbacks=[EarlyStoppingCallback(early_stopping_patience=10)],
+        # callbacks=[EarlyStoppingCallback(early_stopping_patience=10)],
     )
 
     resume_from_checkpoint = args.resume_last and os.path.exists(checkpoint_dir) and len(os.listdir(checkpoint_dir)) > 0
