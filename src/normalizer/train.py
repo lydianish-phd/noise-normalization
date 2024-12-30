@@ -47,7 +47,7 @@ if __name__=="__main__":
     print("Loading datasets...")
     
     data_path =  os.path.join(os.environ["DATASETS"], "rosonar/monolingual")
-    data = load_dataset("text", data_files={"train": f"{data_path}/train.txt", "valid": f"{data_path}/train.txt"}, streaming=True)
+    data = load_dataset("text", data_files={"train": f"{data_path}/train.txt", "valid": f"{data_path}/valid.txt"}, streaming=True)
     data["train"] = data["train"].shuffle(seed=args.seed+DATA_SEED_OFFSET, buffer_size=10_000)
     
     print("Preprocessing data...")
