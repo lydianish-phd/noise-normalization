@@ -34,8 +34,8 @@ class MultiLexNormalizer:
         else:
             self.metric = evaluate.load(
                 metric, 
-                process_id=accelerate.process_index,
-                num_process=accelerate.num_processes,
+                process_id=accelerator.process_index,
+                num_process=accelerator.num_processes,
                 keep_in_memory=True
             )
 
