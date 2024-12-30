@@ -35,8 +35,7 @@ class MultiLexNormalizer:
             self.metric = evaluate.load(
                 metric, 
                 process_id=accelerator.process_index,
-                num_process=accelerator.num_processes,
-                keep_in_memory=True
+                num_process=accelerator.num_processes
             )
 
     def preprocess_train_data(self, examples):
