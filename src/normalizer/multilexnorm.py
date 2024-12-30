@@ -18,9 +18,7 @@ class MultiLexNormalizer:
             model_name_or_path: str = "facebook/mbart-large-50",
             lang: str = "en_XX",
             sep_token: str = WORD_SEPARATOR,
-            metric: str = "chrf",
-            process_id: int = 0,
-            num_process: int = 1
+            metric: str = "chrf"
     ):
         self.tokenizer = MBart50TokenizerFast.from_pretrained(
             model_name_or_path,
@@ -29,11 +27,7 @@ class MultiLexNormalizer:
             sep_token=sep_token,
         )
         self.model = MBartForConditionalGeneration.from_pretrained(model_name_or_path)
-        self.metric = evaluate.load(
-            metric, 
-            process_id=process_id,
-            num_process=num_process
-        )
+        self.metric = evaluate.load(metric, keep_in_memory=True)
 
     def preprocess_train_data(self, examples):
         src_texts = []
