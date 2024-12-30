@@ -73,6 +73,7 @@ if __name__=="__main__":
         save_strategy="steps",
         load_best_model_at_end=True,
         metric_for_best_model="chrf++",
+        predict_with_generate=True,
         report_to="tensorboard",
         push_to_hub=False,
         dataloader_num_workers=args.dataloader_workers,
