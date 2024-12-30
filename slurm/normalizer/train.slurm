@@ -1,17 +1,18 @@
 #!/bin/bash
 
 #SBATCH --job-name=train      # Job name
-#SBATCH --account=rnh@v100
-#SBATCH --partition=gpu_p2l
+#SBATCH --account=ncm@a100
+#SBATCH --partition=gpu_p5
+#SBATCH -C a100
 #SBATCH --nodes=1		# node count
 #SBATCH --ntasks-per-node=1               # number of tasks per node # IMPORTANT - only 1 task per dist per node!
 #SBATCH --gres=gpu:8        # numper of GPUs per node
-#SBATCH --cpus-per-task=24	# number of cores per task (8x8 = 64 cores, or all the cores)
+#SBATCH --cpus-per-task=64	# number of cores per task (8x8 = 64 cores, or all the cores)
 #SBATCH --hint=nomultithread       # we get physical cores not logical
 #SBATCH --time=1:00:00                # Time limit hrs:min:sec
 #SBATCH --output=/lustre/fsn1/projects/rech/rnh/udc54vm/logs/noise-normalization/normalizer/%x/%x_%j.log # Standard output and error log
 #SBATCH --exclusive
-##SBATCH --qos=qos_gpu-t4
+#SBATCH --qos=qos_gpu_a100-dev	
 
 echo "### Running $SLURM_JOB_NAME ###"
 
@@ -19,8 +20,8 @@ module purge
 
 source $HOME/.bashrc 
 source $HOME/.bash_profile
-
-module load pytorch-gpu/py3/2.0.0
+# Using pytorch-gpu/py3/2.3.0 which has pytorch 2.2.2 AND accelerate
+module load arch/a100 pytorch-gpu/py3/2.3.0 libsndfile/1.0.28 intel-oneapi-tbb/2021.9
 
 set -e
 

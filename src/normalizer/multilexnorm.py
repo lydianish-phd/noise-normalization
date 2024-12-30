@@ -5,7 +5,6 @@ from transformers import (
     MBartForConditionalGeneration,
 )
 import evaluate
-from accelerate import Accelerator
 
 
 WORD_SEPARATOR = "<s>" # mBART's unused CLS token as separator token for words
@@ -20,7 +19,8 @@ class MultiLexNormalizer:
             lang: str = "en_XX",
             sep_token: str = WORD_SEPARATOR,
             metric: str = "chrf",
-            accelerator: Accelerator = None
+            process_id: int = 0,
+            num_process: int = 1
     ):
         self.tokenizer = MBart50TokenizerFast.from_pretrained(
             model_name_or_path,
@@ -29,14 +29,11 @@ class MultiLexNormalizer:
             sep_token=sep_token,
         )
         self.model = MBartForConditionalGeneration.from_pretrained(model_name_or_path)
-        if accelerator is None:
-            self.metric = evaluate.load(metric)
-        else:
-            self.metric = evaluate.load(
-                metric, 
-                process_id=accelerator.process_index,
-                num_process=accelerator.num_processes
-            )
+        self.metric = evaluate.load(
+            metric, 
+            process_id=process_id,
+            num_process=num_process
+        )
 
     def preprocess_train_data(self, examples):
         src_texts = []

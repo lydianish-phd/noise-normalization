@@ -37,7 +37,12 @@ if __name__=="__main__":
     print("Initializing MultiLexNorm model...")
     
     model_checkpoint = "facebook/mbart-large-50"
-    normalizer = MultiLexNormalizer(model_checkpoint, lang="en_XX", accelerator=accelerator)
+    normalizer = MultiLexNormalizer(
+        model_checkpoint, 
+        lang="en_XX", 
+        process_id=accelerator.process_index, 
+        num_process=accelerator.num_processes
+    )
     
     print("Loading datasets...")
     
