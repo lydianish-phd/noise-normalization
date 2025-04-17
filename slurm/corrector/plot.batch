@@ -2,9 +2,9 @@
 
 #SBATCH --job-name=plot      # Job name
 #SBATCH --ntasks=1               # total number of tasks across all nodes
-#SBATCH --cpus-per-task=32       # cpu-cores per task (>1 if multi-threaded tasks)
+#SBATCH --cpus-per-task=16       # cpu-cores per task (>1 if multi-threaded tasks)
 #SBATCH --hint=multithread       # we get physical cores not logical
-#SBATCH --time=24:00:00               # Time limit hrs:min:sec
+#SBATCH --time=0:30:00               # Time limit hrs:min:sec
 #SBATCH --output=/scratch/lnishimw/logs/noise-normalization/corrector/%x/%x_%j.log # Standard output and error log
 
 set -e
@@ -21,11 +21,11 @@ export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
 OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_026
 DATA_PARAMS="aligned en src test"
-METRICS="sacrebleu comet err fscore" #  "precision" "recall" "sacrebleu" "comet" "err" "accuracy" #
+METRICS="sacrebleu comet err fscore precision recall accuracy"
 
-# for metric in $METRICS
-# do
-#     python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -m $metric -l "fr_FR" --grayscale --zoom-out
-# done
+for metric in $METRICS
+do
+    python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -m $metric -l "en_EN" --zoom-out #--grayscale 
+done
 
-python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -m $METRICS -l "fr_FR" --grayscale --zoom-out
+# python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -m $METRICS -l "en_US" --zoom-out #--grayscale
