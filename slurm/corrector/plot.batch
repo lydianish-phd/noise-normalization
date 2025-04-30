@@ -19,13 +19,16 @@ source activate pt_env
 SCRIPTS_PATH=$HOME/noise-normalization/src/
 export PYTHONPATH=$PYTHONPATH:$SCRIPTS_PATH
 
-OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_026
-DATA_PARAMS="aligned en src test"
+OUTPUT_DIR=$EXPERIMENTS/noise-normalization/corrector/experiment_011j
+DATA_PARAMS="uncased aligned"
 METRICS="sacrebleu comet err fscore precision recall accuracy"
 
 for metric in $METRICS
 do
-    python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -m $metric -l "en_EN" --zoom-out #--grayscale 
+    echo "Plotting $metric..."
+    python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -m $metric -l "en_US" --zoom-out #--grayscale 
 done
 
 # python $HOME/noise-normalization/src/corrector/plot.py -o $OUTPUT_DIR -d $DATA_PARAMS -m $METRICS -l "en_US" --zoom-out #--grayscale
+
+echo "Done..."

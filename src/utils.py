@@ -56,6 +56,8 @@ GRAYS = [ 'lightgray', 'black', 'darkgray', 'dimgray', 'silver', 'gray' ]
 def _colors(i, grayscale=False):
     if grayscale:
         return GRAYS[i]
+    if i < len(COLORS):
+        return COLORS[i]
     return plt.cm.tab20(i)
 
 def _markers(i):
@@ -725,32 +727,40 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     if not fig or not ax:
         plt.clf()
         fig, ax = plt.subplots()
-    baseline = scores[alphas[0]][models[0]][metric]
-    
+    baseline = scores[alphas[0]][models[0]][metric]    
     y_baseline = baseline if not zoom else 0
-    ax.axhline(y = y_baseline, color =_colors(0, grayscale), linestyle = "dashed", label = "Identité")
-    if metric == "sacrebleu":
-        ax.text(8.25, y_baseline + 0.025, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
-    elif metric == "comet":
-        ax.text(8.25, y_baseline + 0.05, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
-    elif metric == "accuracy":
-        ax.text(3, y_baseline + 0.05, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
-    elif metric:
-        ax.text(3, y_baseline + 0.2, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang))
     
+    if metric not in ["fscore", "precision"] : # no baseline since there are no positive predictions (normalisations)
+        ax.axhline(y = y_baseline, color =_colors(0, grayscale), linestyle = "dashed", label = "Identity" if lang == "en_US" else "Identité")
+        if metric == "sacrebleu":
+            ax.text(8, y_baseline + 0.025, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang), fontsize=12)
+        elif metric == "comet":
+            ax.text(7.75, y_baseline + 0.05, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang), fontsize=12)
+        elif metric == "accuracy":
+            ax.text(3, y_baseline + 0.05, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang), fontsize=12)
+        elif metric:
+            ax.text(3, y_baseline + 0.2, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang), fontsize=12)
+        
     for k in range(1, len(models)):
         y_axis = [ scores[alpha][models[k]][metric] - (baseline if zoom else 0) for alpha in alphas ]
         ax.plot(alphas, y_axis, color=_colors(k, grayscale), marker=_markers(k), label=models[k])
-    ax.set(ylabel=_metrics_names(metric, lang)) # + (" $\Delta$" if zoom else ""))
-    ax.set(xlabel="alpha")
-    ax.set_xticks(alphas, [ alpha.replace('.', ',') for alpha in alphas])
+    ax.set_ylabel(_metrics_names(metric, lang) + (" $\Delta$" if zoom else ""), fontsize=16)
+    ax.set_xlabel("alpha", fontsize=16)
+    if lang == "fr_FR":
+        ax.set_xticks(alphas, [ alpha.replace('.', ',') for alpha in alphas])
     if not zoom:
         ax.set(ylim=[0,100])
     else:
         ax.minorticks_on()
+    # increase the font size of the y-axis labels
+    for t in ax.yaxis.get_ticklabels():
+        t.set_fontsize(10)
+    # increase the font size of the x-axis labels
+    for t in ax.xaxis.get_ticklabels():
+        t.set_fontsize(11)
     #fig.tight_layout(pad=1.5)
     handles, labels = ax.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=3)
+    fig.legend(handles, labels, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.02), fontsize=12)
     #plt.savefig(os.path.join(output_dir, "plot_" + metric + "_each_alpha.pdf"))
     #plt.close('all')
     #return fig, ax

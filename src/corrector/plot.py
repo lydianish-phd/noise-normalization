@@ -34,9 +34,9 @@ if __name__ == "__main__":
                 all_scores[alpha][score_object["model_name"]] = score_object["metrics"]
     
     n_row, n_col = int((len(args.metric) + 1) / 2), min(len(args.metric), 2)
-    print("n_row, n_col", n_row, n_col)
     fig, axes = plt.subplots(n_row, n_col)
     for i, metric in enumerate(args.metric):
-        utils._plot_score_each_alpha(all_scores, data_params, plots_dir, zoom=args.zoom, metric=metric, lang=args.lang, grayscale=args.grayscale, fig=fig, ax=axes[i//2,i%2])
+        ax = axes if n_row==1 and n_col==1 else axes[i//2,i%2]
+        utils._plot_score_each_alpha(all_scores, data_params, plots_dir, zoom=args.zoom, metric=metric, lang=args.lang, grayscale=args.grayscale, fig=fig, ax=ax)
 
     plt.savefig(os.path.join(plots_dir, "plot_" + '_'.join(args.metric) + "_each_alpha.pdf"))

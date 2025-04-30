@@ -60,8 +60,8 @@ if __name__ == "__main__":
                     if not args.corrector_only:
                         scores["detector_metrics"] = utils.detector_metrics(args.gold_labels_file, prediction_file)
                     scores["stats"] = utils.stats(args.source_file, prediction_file, aligned=args.aligned)
+                    print("scores", scores)
                     all_scores.append(scores)
-            print("scores", all_scores)
             with open(output_file, 'w') as f:
                 json.dump(all_scores, f)
         else:
@@ -76,6 +76,6 @@ if __name__ == "__main__":
                     scores["metrics"] = utils.scorer(args.source_file, args.reference_file, prediction_file, metrics=args.metrics, aligned=args.aligned)
                     scores["stats"] = utils.stats(args.source_file, prediction_file, aligned=args.aligned)
                     all_scores.append(scores)
-            print("scores", all_scores)
             with open(output_file, 'w') as f:
                 json.dump(all_scores, f)
+        print("all scores", all_scores)
