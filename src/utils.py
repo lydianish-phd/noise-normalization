@@ -53,10 +53,10 @@ MARKERS = list('o^PDsp*X>h')
 
 GRAYS = [ 'lightgray', 'black', 'darkgray', 'dimgray', 'silver', 'gray' ]
 
-def _colors(i, grayscale=False):
+def _colors(i, n_models=10, grayscale=False):
     if grayscale:
         return GRAYS[i]
-    if i < len(COLORS):
+    if n_models < len(COLORS):
         return COLORS[i]
     return plt.cm.tab20(i)
 
@@ -697,11 +697,11 @@ def _plot_scores_each_alpha(scores, data_params, output_dir, zoom, grayscale=Fal
     for i in range(len(metrics)):
         baseline = scores[alphas[0]][models[0]][metrics[i]]
         y_baseline = baseline if not zoom else 0
-        axs[i,0].axhline(y = y_baseline, color =_colors(0, grayscale), linestyle = "dashed", label = "Identité")
+        axs[i,0].axhline(y = y_baseline, color =_colors(0, len(models), grayscale), linestyle = "dashed", label = "Identité")
         axs[i,0].annotate(metrics[i].upper() + "=" + _format_float(baseline), (alphas[-1], y_baseline))
         for k in range(1, len(models)):
             y_axis = [ scores[alpha][models[k]][metrics[i]] - (baseline if zoom else 0) for alpha in alphas ]
-            axs[i,0].plot(alphas, y_axis, color=_colors(k, grayscale), marker=_markers(k), label=models[k])
+            axs[i,0].plot(alphas, y_axis, color=_colors(k, len(models), grayscale), marker=_markers(k), label=models[k])
         axs[i,0].set(title=metrics[i] + (" $\Delta$" if zoom else ""))
         if not zoom:
             axs[i,0].set(ylim=[0,100])
@@ -731,7 +731,7 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
     y_baseline = baseline if not zoom else 0
     
     if metric not in ["fscore", "precision"] : # no baseline since there are no positive predictions (normalisations)
-        ax.axhline(y = y_baseline, color =_colors(0, grayscale), linestyle = "dashed", label = "Identity" if lang == "en_US" else "Identité")
+        ax.axhline(y = y_baseline, color =_colors(0, len(models), grayscale), linestyle = "dashed", label = "Identity" if lang == "en_US" else "Identité")
         if metric == "sacrebleu":
             ax.text(8, y_baseline + 0.025, _metrics_labels(metric, lang) + "=" + _format_float(baseline, lang), fontsize=12)
         elif metric == "comet":
@@ -743,7 +743,7 @@ def _plot_score_each_alpha(scores, data_params, output_dir, metric="sacrebleu", 
         
     for k in range(1, len(models)):
         y_axis = [ scores[alpha][models[k]][metric] - (baseline if zoom else 0) for alpha in alphas ]
-        ax.plot(alphas, y_axis, color=_colors(k, grayscale), marker=_markers(k), label=models[k])
+        ax.plot(alphas, y_axis, color=_colors(k, len(models), grayscale), marker=_markers(k), label=models[k])
     ax.set_ylabel(_metrics_names(metric, lang) + (" $\Delta$" if zoom else ""), fontsize=16)
     ax.set_xlabel("alpha", fontsize=16)
     if lang == "fr_FR":
